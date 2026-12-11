@@ -59,6 +59,158 @@ def _verify_row_crc32(raw_rows: np.ndarray, covers: int, stored_crc: np.ndarray)
             "bad_rows": bad[:64], "status": "ok" if not bad else "corrupt"}
 
 
+def _v6_fields(hdr):
+    """Извлекает карту полей строки: имя -> смещение (int)."""
+    return {f["name"]: f["offset"] for f in hdr.get("row_fields") or []}
+
+
+def _v6_hdr_crc_ok(prefix, hlen, hdr):
+    """Проверяет CRC32 шапки по ключу hdr_crc32."""
+    fields = _v6_fields(hdr)
+    if "hdr_crc32" not in hdr:
+        return False if "row_seq" in fields else None
+    json_block = prefix[8:8 + hlen]
+    pos = json_block.rfind(b',"hdr_crc32":')
+    if pos < 0:
+        return False
+    return int(hdr["hdr_crc32"]) == (zlib.crc32(prefix[:8 + pos]) & 0xFFFFFFFF)
+
+
+def _v6_trailer_ok(tail, hdr, n_rows, last_row_seq):
+    """Проверяет 64-байтный трейлер ASWT."""
+    if len(tail) != 64:
+        return False
+    try:
+        (magic, tver, tlen, rows, _sqf, sqlast, seg_seq, rec_sess,
+         h_crc, _r4, _sat, _satl, _rli, _sfl, _sat2, _r4b, t_crc) = \
+            struct.unpack("<4sHHIIIIII4sIIIII4sI", tail)
+    except (struct.error, TypeError, ValueError):
+        return False
+    if magic != b"ASWT" or tver != 1 or tlen != 64:
+        return False
+    if (zlib.crc32(tail[:60]) & 0xFFFFFFFF) != t_crc:
+        return False
+    if rows != n_rows:
+        return False
+    kind = hdr.get("kind")
+    if kind in ("segment", "export"):
+        if rec_sess != int(hdr.get("rec_session", 0) or 0):
+            return False
+    if h_crc != hdr.get("hdr_crc32"):
+        return False
+    expected_seg = hdr.get("seg_seq") if kind == "segment" else 0
+    if seg_seq != expected_seg:
+        return False
+    if n_rows != 0 and sqlast != last_row_seq:
+        return False
+    return True
+
+
+def _v6_inspect(prefix, hlen, hdr, payload, row_stride, n_rows_file, n_rows, real_time_s, time_offsets_s, interval):
+    """Диагностика v6-файла: трейлер, зазоры row_seq, часы, сессии."""
+    fields = _v6_fields(hdr)
+    if "row_seq" not in fields or "rec_session" not in fields or "row_flags" not in fields:
+        return None
+
+    if n_rows_file == 0:
+        raw = np.empty((0, row_stride), dtype=np.uint8)
+    else:
+        raw = np.frombuffer(payload[:n_rows_file * row_stride], dtype=np.uint8).reshape(n_rows_file, row_stride)
+
+    rs = np.ascontiguousarray(raw[:, fields["rec_session"]:fields["rec_session"] + 4]).view("<u4").ravel().astype(np.int64)
+    sq = np.ascontiguousarray(raw[:, fields["row_seq"]:fields["row_seq"] + 4]).view("<u4").ravel().astype(np.int64)
+    fl = np.ascontiguousarray(raw[:, fields["row_flags"]:fields["row_flags"] + 2]).view("<u2").ravel().astype(np.int64)
+
+    tail = payload[n_rows_file * row_stride:]
+    last_seq = int(sq[-1]) if n_rows_file else None
+    trailer_valid = len(tail) == 64 and _v6_trailer_ok(tail, hdr, n_rows_file, last_seq)
+    hdr_ok = _v6_hdr_crc_ok(prefix, hlen, hdr)
+    kind = hdr.get("kind")
+
+    # швы (правило 9.2)
+    joints = []
+    for i in range(1, n_rows_file):
+        if (rs[i] != rs[i - 1]
+                or sq[i] != (sq[i - 1] + 1) % (2 ** 32)
+                or (fl[i] & ((1 << 4) | (1 << 5) | (1 << 7))) != 0):
+            joints.append(i)
+
+    stitched_legacy = (kind == "segment" and not trailer_valid
+                       and (n_rows_file > 64 or len(joints) > 0))
+
+    # зазоры по row_seq
+    gaps = []
+    # п. 9.1 п.6 / 9.4: в НЕ первом сегменте сессии row_seq[0] = row_seq_first > 0 - норма, не потеря
+    _first_ok = (kind == "segment" and n_rows_file > 0 and "row_seq_first" in hdr
+                 and hdr["row_seq_first"] == int(sq[0]))
+    if n_rows > 0 and sq[0] > 0 and not (fl[0] & (1 << 5)) and kind != "export" and not _first_ok:
+        gaps.append({"after_slice": -1, "missing_rows": int(sq[0]),
+                     "gap_s": float(sq[0] * interval) if interval > 0 else float("nan"),
+                     "by": "row_seq_session"})
+    _sess_sorted = {}
+    for i in range(1, n_rows):
+        if rs[i] == rs[i - 1]:
+            if sq[i] > sq[i - 1] + 1:
+                # п. 9.4: перестановка не потеря - считаем значения, которых нет в сессии вообще
+                _sv = _sess_sorted.get(int(rs[i]))
+                if _sv is None:
+                    _sv = _sess_sorted[int(rs[i])] = np.unique(sq[rs == rs[i]])
+                _present = int(np.searchsorted(_sv, sq[i], "left") - np.searchsorted(_sv, sq[i - 1], "right"))
+                missing = sq[i] - sq[i - 1] - 1 - _present
+                if missing <= 0:
+                    continue
+                gaps.append({"after_slice": i - 1, "missing_rows": int(missing),
+                             "gap_s": float(missing * interval) if interval > 0 else float("nan"),
+                             "by": "row_seq"})
+        else:
+            if sq[i] > 0 and not (fl[i] & (1 << 5)):
+                gaps.append({"after_slice": i - 1, "missing_rows": int(sq[i]),
+                             "gap_s": float(sq[i] * interval) if interval > 0 else float("nan"),
+                             "by": "row_seq_session"})
+
+    # перестановки
+    reorders = sum(1 for i in range(1, n_rows) if rs[i] == rs[i - 1] and sq[i] <= sq[i - 1])
+
+    # временная ось (правило 9.5)
+    t0 = None
+    offs = None
+    clock_back = 0
+    if "timestamp" in fields and n_rows > 0:
+        off_ts = fields["timestamp"]
+        ts = np.ascontiguousarray(raw[:n_rows, off_ts:off_ts + 4]).view("<u4").ravel().astype(np.float64)
+        dur = np.array(real_time_s[:n_rows], dtype=np.float64)
+        ok = ((fl[:n_rows] & (1 << 6)) == 0) & (ts > 0)
+        if ok.any():
+            b = int(np.argmax(ok))
+            t0 = float(ts[b] - dur[b])
+            offs = np.array(time_offsets_s[:n_rows], dtype=np.float64) - float(time_offsets_s[b])
+            offs[ok] = (ts[ok] - dur[ok]) - t0
+            ok_idx = np.where(ok)[0]
+            for j in range(1, len(ok_idx)):
+                if ts[ok_idx[j]] <= ts[ok_idx[j - 1]]:
+                    clock_back += 1
+            if clock_back:
+                warnings.warn(f"ASWF: часы переставлены ({clock_back} строк с невозрастающим timestamp)")
+
+    report = {
+        "kind": kind,
+        "hdr_crc_ok": hdr_ok,
+        "trailer": "valid" if trailer_valid else ("invalid" if len(tail) else "absent"),
+        "stitched_legacy": bool(stitched_legacy),
+        "joints": joints[:256],
+        "row_seq_gaps": gaps[:256],
+        "rows_lost_by_row_seq": int(sum(g["missing_rows"] for g in gaps)),
+        "reorders": int(reorders),
+        "clock_back": int(clock_back),
+        "sessions": int(len(set(rs[:n_rows].tolist()))),
+    }
+
+    if hdr_ok is False:
+        warnings.warn("ASWF: hdr_crc32 шапки не сходится — шапка повреждена")
+
+    return {"trailer_valid": bool(trailer_valid), "report": report,
+            "time_offsets": offs, "t0": (float(t0) if t0 is not None else None),
+            "gaps": gaps}
 def load_aswf(path, *, max_slices: int | None = None) -> Spectrogram:
     path = Path(path)
     with open(path, "rb") as f:
@@ -71,7 +223,13 @@ def load_aswf(path, *, max_slices: int | None = None) -> Spectrogram:
 
         raw_header = f.read(header_len)
         try:
-            hdr = json.loads(raw_header.split(b"\x00")[0].strip().decode("utf-8"))
+            _htxt = raw_header.split(b"\x00")[0].strip().decode("utf-8")
+            hdr, _hend = json.JSONDecoder().raw_decode(_htxt)
+            _hrest = _htxt[_hend:].strip()
+            if _hrest and int(hdr.get("version") or 1) < 6:
+                raise json.JSONDecodeError("Extra data", _htxt, _hend)  # v1-v5: прежний отказ
+            if _hrest:  # п. 9.1 п.1: остаток после JSON - предупреждение, не отказ
+                warnings.warn(f"ASWF: {path}: непробельный остаток после JSON шапки проигнорирован")
         except (UnicodeDecodeError, json.JSONDecodeError) as exc:
             raise ValueError(f"ASWF: повреждённый/обрезанный заголовок {path}: {exc}") from exc
 
@@ -130,11 +288,11 @@ def load_aswf(path, *, max_slices: int | None = None) -> Spectrogram:
         # --- row count ---
         if compressed:
             n_rows_file = None
+            _tail_pending = 0
         else:
             n_rows_file = (file_size - data_off) // row_stride
             _tail = (file_size - data_off) % row_stride
-            if _tail:
-                warnings.warn(f"ASWF: {path}: {_tail} байт неполного последнего интервала отброшены")
+            _tail_pending = _tail   # v6: решается после разбора трейлера (_v6_inspect)
 
         saved_rows = hdr.get("saved_rows")
         if saved_rows is None or int(saved_rows) <= 0:
@@ -306,6 +464,20 @@ def load_aswf(path, *, max_slices: int | None = None) -> Spectrogram:
             time_gaps = [{"after_slice": int(i), "gap_s": float(_extra[i]),
                           "missing_rows": int(round(float(_extra[i]) / interval))} for i in _gi]
 
+    # ASWF v6 (п. 9.1–9.5): трейлер, hdr_crc32, стыки старой склейки, потери по row_seq, база времени
+    _v6 = None
+    if not compressed:
+        _v6 = _v6_inspect(head + raw_header, header_len, hdr, payload, row_stride, n_rows_file,
+                          n_rows, real_time_s, time_offsets_s, interval)
+        if _tail_pending and not (_v6 and _v6["trailer_valid"]):
+            warnings.warn(f"ASWF: {path}: {_tail_pending} байт неполного последнего интервала отброшены")
+    if _v6 is not None:
+        if _v6["time_offsets"] is not None:
+            time_offsets_s = _v6["time_offsets"]
+        time_gaps = _v6["gaps"] or None
+        if integrity_report is not None:
+            integrity_report.update(_v6["report"])
+
     # ====================== CALIBRATION / t0 =======================
     # Задача #DATA-1b/1c: межсегментные контроли (seg_seq/total_at_open) в сшитом файле вьюера
     # проверить нельзя (одна шапка) — прикладываем как информацию к отчёту, если есть.
@@ -322,6 +494,8 @@ def load_aswf(path, *, max_slices: int | None = None) -> Spectrogram:
     # ось относительна; без гейта фиктивно показывался 1970-01-01.
     _t0 = hdr.get("started_at")
     t0_iso = _epoch_s_to_iso(_t0) if _t0 else None
+    if _v6 is not None and _v6["t0"]:
+        t0_iso = _epoch_s_to_iso(_v6["t0"])   # v6: база — первая строка со снятым битом 6
 
     return Spectrogram(
         counts=counts,

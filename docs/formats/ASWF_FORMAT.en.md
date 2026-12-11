@@ -489,3 +489,161 @@ Each element is a uint16 LE word:
 | v1      | 16384 bytes per row. No duration field. `row_stride` absent from header. |
 | v2      | +2-byte uint16 LE duration appended to each row. `row_stride=16386`, `row_time` added to header. |
 | v3      | Self-describing `row_fields`; optional `baseline` section; optional RLE compression; per-row `timestamp`, GPS, and `dose_rate_usv_h`. |
+
+---
+
+## v6 — Recording Integrity and End-to-End Row Numbering
+
+v6 keeps the self-describing row layout of v3 (`row_fields`, `row_stride`) and adds means of detecting loss and corruption: row numbering within a recording session, row and header checksums, flags giving the cause of a gap, and a 64-byte trailer at the end of the file. Spectrum data and the `duration`, `timestamp`, `latitude`, `longitude`, `dose_rate`, `temperature` fields are read at the offsets given in `row_fields`, as in v3.
+
+### File Layout (v6)
+
+```
+ASWF(4) + hlen(4) + JSON(hlen) + baseline_section(B) + payload(R rows of S bytes) + trailer(64)
+```
+
+`P = 8 + hlen + B` is the offset of the first row; `B = baseline.count × 4` (0 if there is no `baseline` key). `S = row_stride`, `R = (file size − P) // S`. The trailer is present in a finalized segment and in an `export` file; an open or interrupted segment has none. A reader takes `P` from the header, not from a constant.
+
+### v6 Row (`row_stride = 16426`)
+
+| Field         | Type          | Size  | Offset | Description |
+|---------------|---------------|------:|-------:|-------------|
+| `spectrum`    | uint16[8192]  | 16384 | 0      | Counts per interval, clipped at 65535 |
+| `duration`    | uint16        | 2     | 16384  | Row duration by instrument time, s |
+| `timestamp`   | uint32        | 4     | 16386  | Unix time of the **end** of the interval; 0 when bit 6 of `row_flags` is set |
+| `latitude`    | float32       | 4     | 16390  | NaN — no data |
+| `longitude`   | float32       | 4     | 16394  | NaN — no data |
+| `dose_rate`   | float32       | 4     | 16398  | µSv/h; NaN — no data |
+| `temperature` | float32       | 4     | 16402  | Detector temperature, °C; NaN — no data |
+| `rec_session` | uint32        | 4     | 16406  | Recording session identifier |
+| `row_seq`     | uint32        | 4     | 16410  | Row number within the session, from 0 |
+| `row_flags`   | uint16        | 2     | 16414  | Flags, see below |
+| `sat_ch`      | uint16        | 2     | 16416  | Number of channels whose increment over the row exceeded 65535 |
+| `sat_lost`    | uint32        | 4     | 16418  | Sum of the clipped counts over all channels (saturating at 0xFFFFFFFF) |
+| `crc32`       | uint32        | 4     | 16422  | zlib CRC32 of row bytes `[0, 16422)` |
+
+A reader takes the actual offsets from `row_fields`; the `crc32` descriptor carries `"covers": 16422`, and `timestamp` carries `"meaning": "row_end"`.
+
+#### `row_flags` bits
+
+| Bit | Name             | Meaning |
+|----:|------------------|---------|
+| 0   | SAT              | `sat_ch > 0` |
+| 1   | ZERO_AFTER_RESET | zero row after an instrument reset without a valid snapshot |
+| 2   | RESYNC_BEFORE    | the reference spectrum was resynchronized before this row without writing a row: counts between them are lost |
+| 3   | DEV_TIME_BACK    | instrument time went backwards, `duration = 0` |
+| 4   | GAP_BEFORE       | a gap in `row_seq` precedes the row; the cause is in bits 8–13 |
+| 5   | SESSION_FIRST    | the first row of the session actually written |
+| 6   | CLOCK_UNSYNCED   | the device clock is not synchronized, `timestamp = 0` |
+| 7   | REBOOT_BEFORE    | the session was started by a reboot; set together with bit 5 |
+| 8   | GAP_RING         | ring buffer overflow (in `export`: the row was evicted before delivery) |
+| 9   | GAP_OPEN_FAIL    | the segment failed to open |
+| 10  | GAP_WRITE_FAIL   | row write failure |
+| 11  | GAP_PERSIST      | persistent storage was switched off |
+| 12  | GAP_TAIL_LOST    | tail lost at reset |
+| 13  | GAP_SHUTDOWN     | rows left unwritten at a controlled reboot |
+| 14  | —                | reserved, 0 |
+| 15  | DEVICE_RESET     | the instrument cleared its accumulation in this row; the row is counted from zero |
+
+#### Row content used for duplicate comparison
+
+The row content is bytes `[0, 16414)` and `[16416, 16422)`, i.e. all fields except `row_flags` and `crc32`: an `export` and a segment may set different bits for the same row, so a comparison by `crc32` would report a false conflict.
+
+### New Header Keys (v6)
+
+`version = 6`. The v5 header keys are retained. The new keys are appended to the end of the JSON in the order of the table; a reader ignores unknown keys.
+
+| Key                      | Type          | Present in | Description |
+|--------------------------|---------------|------------|-------------|
+| `kind`                   | string        | all        | `"segment"`, `"export"` or `"stitched"` (the last is written by the stitching receiver) |
+| `rec_session`            | uint32        | segment, export | recording session; must equal the field of every row (except `stitched`) |
+| `row_seq_first`          | uint32        | segment    | `row_seq` of the first row; must equal row 0 |
+| `prev_rec_session`       | uint32        | first segment of a session | session of the preceding segment (only if the stored data are consistent) |
+| `prev_seg_seq`           | uint32        | segment    | number of the last committed preceding segment |
+| `prev_fin_err`           | uint32, mask  | segment    | finalization outcome of segment `prev_seg_seq`: bit 0 — `fflush`, 1 — `fsync`, 2 — `fclose`, 3 — size differs from the expected one, 4 — row write failure, 5 — row `fsync` failure, 6 — not finalized. No key — outcome unknown |
+| `gap_causes`             | uint32, mask  | segment    | bits 8–13 — the same causes as in `row_flags`; bit 14 (CLEARED) — erased by the operator |
+| `rows_lost_before`       | uint32        | segment    | number of rows of this session known to the device to be lost since the last written one |
+| `prev_session_rows_lost` | uint32        | first segment of a session | number of rows of the previous session left unwritten at stop or at a controlled reboot. Written only if the last segment of the previous session was finalized successfully; otherwise absent |
+| `cleared_seq_min`, `cleared_seq_max` | uint32 | segment, only with bit 14 | range of `seg_seq` of segments erased by the operator; gaps within it are not a loss |
+| `sat_policy`             | string        | all        | `"clip"` — clipping at 65535 |
+| `baseline_crc32`         | uint32        | segment    | CRC32 of bytes `[8 + hlen, P)` (the baseline section) |
+| `hdr_crc32`              | uint32        | all        | the **last key**; see the next section |
+
+The header of `kind = "stitched"` (a stitched file, written by the receiver) does not contain `rec_session`, `row_seq_first`, `prev_rec_session`, `prev_seg_seq`, `prev_fin_err`, `gap_causes`, `rows_lost_before`, `prev_session_rows_lost`, `cleared_seq_min`, `cleared_seq_max`, `seg_seq`, `total_at_open`, `baseline_crc32`; `hdr_crc32` is recomputed by the receiver, and the "header field = row field" checks do not apply to such a file.
+
+### Header CRC (`hdr_crc32`)
+
+`hdr_crc32` is the last JSON key. It is the zlib CRC32 of file bytes `[0, 8 + pos)`, where `pos` is the position of the substring `,"hdr_crc32":` inside the JSON area. It covers the `ASWF` signature, the `hlen` field, and the whole JSON up to the comma before this key. The key itself, the space padding, and the baseline section are not covered (the baseline section is checked by `baseline_crc32`).
+
+- If the key is present, it is verified regardless of the value of `version`.
+- If `row_fields` contains `row_seq`, the key is mandatory; its absence is treated as header corruption.
+- A mismatch means the header is damaged.
+
+### ASWT Trailer (64 bytes)
+
+The trailer is written at the end of a finalized segment and of an `export` file. All numbers are little-endian.
+
+| Field           | Type     | Offset | Content |
+|-----------------|----------|-------:|---------|
+| `magic`         | char[4]  | 0      | `"ASWT"` |
+| `trailer_ver`   | uint16   | 4      | `1` |
+| `trailer_len`   | uint16   | 6      | `64` |
+| `rows`          | uint32   | 8      | number of rows `R` |
+| `row_seq_first` | uint32   | 12     | `row_seq` of the first row of the file |
+| `row_seq_last`  | uint32   | 16     | `row_seq` of the last row of the file |
+| `seg_seq`       | uint32   | 20     | as in the header; 0 for `export` |
+| `rec_session`   | uint32   | 24     | as in the header |
+| `hdr_crc32`     | uint32   | 28     | as in the header |
+| reserved        | —        | 32     | 4 bytes, 0 |
+| `sat_rows`      | uint32   | 36     | number of rows with bit 0 set |
+| `sat_lost_total`| uint32   | 40     | sum of `sat_lost` |
+| `rows_lost_in`  | uint32   | 44     | segment: 0 (a segment is closed at a gap); `export`: number of rows evicted during delivery |
+| `seg_flags`     | uint32   | 48     | bit 0 — the segment was closed because `interval_sec` or the calibration changed; the rest 0; 0 for `export` |
+| `saved_at`      | uint32   | 52     | finalization time or 0 |
+| reserved        | —        | 56     | 4 bytes, 0 |
+| `trailer_crc32` | uint32   | 60     | zlib CRC32 of trailer bytes `[0, 60)` |
+
+The `awf` loader accepts a trailer as valid if all of the following hold: exactly 64 bytes follow the last row; `magic = "ASWT"`, `trailer_ver = 1`, `trailer_len = 64`; `trailer_crc32` matches; `rows` equals the number of rows in the file; the trailer `hdr_crc32` equals the header key; `rec_session` equals the header (for `segment` and `export`); `seg_seq` equals the header (for `segment`) or 0 (otherwise); for a non-empty file `row_seq_last` equals `row_seq` of the last row. The loader does not cross-check `sat_rows`, `sat_lost_total`, `rows_lost_in`, `seg_flags`.
+
+### End-to-End Row Numbering and the Loss Rule
+
+Within a recording session (`rec_session`), rows are numbered `row_seq` = 0, 1, 2, … with no gaps in the numbering; a new session starts when recording is started, when it is cleared, and when it is restored after a reboot. In a `kind = "segment"` file, `row_seq` of the first row equals `row_seq_first`, and each following row is greater than the previous one by 1 (modulo 2^32); bit 4 is allowed only on row 0.
+
+Losses are counted by the pair (`rec_session`, `row_seq`), not by time:
+
+- a gap in `row_seq` within a session means `row_seq[i] − row_seq[i−1] − 1` rows are lost; the value is not less than `rows_lost_before` of the header;
+- the first received row of a session with `row_seq = k > 0` and without bit 5 means k rows of the session were not received (not written or lost); the causes are in bits 8–13;
+- a row key (`rec_session`, `row_seq`) with the same content is a duplicate (discarded); with different content it is a conflict (kept and reported);
+- a `row_seq` smaller than one already seen in the session is a reordering (the `awf` loader also counts rows whose `row_seq` is not greater than the previous one).
+
+The `awf` loader converts losses to seconds as `missing_rows × interval_sec` and reports the total number of rows lost by `row_seq`.
+
+### Joints of Legacy Stitching
+
+A stitched file assembled by a receiver unaware of v6 keeps `kind = "segment"` in its header. Such a file is considered stitched if there is no valid trailer and at least one of the following holds:
+
+- the number of rows `R > 64`;
+- `rec_session` changes within the file;
+- the continuity of `row_seq` is broken;
+- row `i > 0` has bit 4, 5 or 7 set.
+
+The places where the row-level condition holds are "joints". A joint is a stitching boundary, not a device defect; only per-row fields are verified in a stitched file. The `awf` loader reports a list of joints (up to 256) and the `stitched_legacy` flag.
+
+### Time Base
+
+- The time axis is built from the first row with bit 6 **cleared** and `timestamp > 0`, not from `started_at` of the header: row start = `timestamp − duration`; the axis origin is the start of that row.
+- A `timestamp` that does not increase while bit 6 is clear gives the warning "clock was set back", not a data defect.
+- In v3–v5 files `timestamp` means something else: in a segment it is the time of writing to storage, not earlier than the end of the interval; in a v5 `export` it is the computed row start. In v6 `timestamp` is the end of the interval.
+
+### Reader Behaviour When the Trailer Is Absent
+
+A missing or invalid trailer does not reject the file: rows are protected by their own `crc32`, so all `R = (size − P) // S` whole rows are read, and the remainder `rem = (size − P) % S` is discarded.
+
+- `rem = 0` — no trailer (the segment is open or interrupted); `rem = 64` — a trailer is present and is verified; any other remainder is a truncated tail.
+- A segment without a valid trailer is **unconfirmed**: its rows are intact by CRC, but completeness is not guaranteed. A corrupted trailer is indistinguishable from an interrupted segment.
+- A segment is confirmed if it has a valid trailer and bits 0, 1, 3 are not set in `prev_fin_err` of the next segment. Bit 6 with a valid trailer means an interruption after the finalization `fsync`, the data are intact; bits 0, 1, 3 mean the segment is unconfirmed.
+- The `awf` loader reports the trailer state: `valid`, `invalid` (a tail exists but verification failed) or `absent`. For legacy readers (v3–v5) the 64-byte trailer is shorter than a row and is discarded as an incomplete tail.
+
+### Session Baseline
+
+The baseline is written when a segment is opened and is the same in all segments of one session (checked by equality of `baseline_crc32`); it differs between sessions. The absolute accumulated instrument spectrum at row `i` equals the session `baseline` plus the sum of the session rows up to and including `i`, but only up to the first row with bit 15 (DEVICE_RESET), 2 (RESYNC_BEFORE) or 12 (GAP_TAIL_LOST): after an instrument reset the sum is counted from the row with bit 15, and after bit 2 the sum is underestimated by an unknown amount. Clipped counts (`sat_lost`) are not returned to the spectrum. Count rate, the spectrum of a row or window, the sum over an interval and the integrity checks do not need the baseline.

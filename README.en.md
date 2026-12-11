@@ -8,8 +8,9 @@ any energy line — into a plot of its evolution over time.
 
 ![waterfall-viewer: 3D waterfall Time × Energy × Counts with slice, section and display-adjustment panels](docs/img/viewer-3d.jpg)
 
-**Supported formats:** AtomSpectra (`.aswf`, native binary waterfall, versions **v1–v5** — including
-detector temperature, GPS and per-row CRC32), RadiaCode (`.rcspg`, JSON — tested on RadiaCode-110),
+**Supported formats:** AtomSpectra (`.aswf`, native binary waterfall, versions **v1–v6** — including
+detector temperature, GPS, per-row CRC32, and in v6 the segment trailer, header checksum and
+continuous row numbering), RadiaCode (`.rcspg`, JSON — tested on RadiaCode-110),
 and ANSI N42.42-2011 (`.n42`/`.xml`). Energy calibration is read directly from the file (polynomial
 from the `.aswf` header / `coefficients` / `CoefficientValues`).
 
@@ -59,7 +60,10 @@ Architectural inspiration — [InterSpec (Sandia)](https://github.com/sandialabs
 **Integrity & robustness**
 
 - **Integrity report** on file open: number of slices/channels, total counts, duration, **per-row
-  CRC32 check** (ASWF v4/v5), format version, presence of instrument data; can be saved to `.txt`.
+  CRC32 check** (ASWF v4–v6), format version, presence of instrument data; can be saved to `.txt`.
+  For ASWF v6 also: segment trailer (confirmed or not), header checksum, lost rows counted by the
+  continuous `row_seq` number (not by time gaps), joints of legacy stitching, device clock steps;
+  the time axis starts at the first row with synchronized clock.
 - **Unlimited scale** — day-long recordings (tens of thousands of slices) are loaded streaming
   (`lxml.iterparse`, bounded memory); 3D and 2D are rendered via LOD downsampling (`Spectrogram.downsample`).
 
@@ -134,7 +138,7 @@ or directly:
 awf/
   model/spectrogram.py   — numerical core: Calibration (polynomial), Spectrogram
                            (slices, sections, ROI sums, LOD downsample, dose/temperature/GPS). No Qt.
-  io/aswf_loader.py       — AtomSpectra loader (.aswf v1–v5): ASWF magic + JSON header +
+  io/aswf_loader.py       — AtomSpectra loader (.aswf v1–v6): ASWF magic + JSON header +
                            self-describing row_fields; RLE, baseline, per-row CRC32, temperature.
   io/n42_loader.py       — streaming N42 loader (CountedZeroes decoder; iterparse for day-long files).
   io/rcspg_loader.py     — RadiaCode loader (.rcspg, JSON): pulses→counts, calib from coefficients.
