@@ -64,16 +64,44 @@ def _v6_fields(hdr):
     return {f["name"]: f["offset"] for f in hdr.get("row_fields") or []}
 
 
-def _v6_hdr_crc_ok(prefix, hlen, hdr):
-    """Проверяет CRC32 шапки по ключу hdr_crc32."""
+def _v6_hdr_crc_ok(prefix, hlen, hdr, obj_end=None):
+    """Проверка CRC32 шапки (любая версия файла).
+
+    Позиция ключа ищется только внутри разобранного JSON-объекта;
+    остаток после закрывающей «}» в поиск не входит.
+    """
     fields = _v6_fields(hdr)
     if "hdr_crc32" not in hdr:
         return False if "row_seq" in fields else None
     json_block = prefix[8:8 + hlen]
+    if obj_end is not None:
+        json_block = json_block[:obj_end]
     pos = json_block.rfind(b',"hdr_crc32":')
     if pos < 0:
         return False
-    return int(hdr["hdr_crc32"]) == (zlib.crc32(prefix[:8 + pos]) & 0xFFFFFFFF)
+    try:
+        stored = int(hdr["hdr_crc32"])
+    except (TypeError, ValueError):
+        return False
+    return stored == (zlib.crc32(prefix[:8 + pos]) & 0xFFFFFFFF)
+
+
+def _v6_row_crc_good(raw, hdr):
+    """Строка с неверным CRC не берётся в учёт по ключу (§6.9);
+    нет дескриптора crc32 или он неприменим — все строки годны."""
+    n = int(raw.shape[0])
+    good = np.ones(n, dtype=bool)
+    cfd = next((f for f in hdr.get("row_fields") or [] if f.get("name") == "crc32"), None)
+    if cfd is None or n == 0:
+        return good
+    coff = int(cfd["offset"])
+    covers = int(cfd.get("covers", coff))
+    if not (0 < covers <= raw.shape[1] - 4 and coff + 4 <= raw.shape[1]):
+        return good
+    stored = np.ascontiguousarray(raw[:, coff:coff + 4]).view("<u4").ravel()
+    for i in range(n):
+        good[i] = (zlib.crc32(raw[i, :covers].tobytes()) & 0xFFFFFFFF) == int(stored[i])
+    return good
 
 
 def _v6_trailer_ok(tail, hdr, n_rows, last_row_seq):
@@ -106,7 +134,7 @@ def _v6_trailer_ok(tail, hdr, n_rows, last_row_seq):
     return True
 
 
-def _v6_inspect(prefix, hlen, hdr, payload, row_stride, n_rows_file, n_rows, real_time_s, time_offsets_s, interval):
+def _v6_inspect(prefix, hlen, hdr, payload, row_stride, n_rows_file, n_rows, real_time_s, time_offsets_s, interval, hdr_ok=None):
     """Диагностика v6-файла: трейлер, зазоры row_seq, часы, сессии."""
     fields = _v6_fields(hdr)
     if "row_seq" not in fields or "rec_session" not in fields or "row_flags" not in fields:
@@ -121,19 +149,24 @@ def _v6_inspect(prefix, hlen, hdr, payload, row_stride, n_rows_file, n_rows, rea
     sq = np.ascontiguousarray(raw[:, fields["row_seq"]:fields["row_seq"] + 4]).view("<u4").ravel().astype(np.int64)
     fl = np.ascontiguousarray(raw[:, fields["row_flags"]:fields["row_flags"] + 2]).view("<u2").ravel().astype(np.int64)
 
+    # Э§6.9: строка с неверным CRC в учёт по ключу не берётся
+    good = _v6_row_crc_good(raw, hdr)
+    gidx = np.flatnonzero(good)            # исходные индексы строк с верным CRC
+    grs, gsq, gfl = rs[gidx], sq[gidx], fl[gidx]
+    m = int(np.searchsorted(gidx, n_rows))  # сколько годных строк среди первых n_rows
+
     tail = payload[n_rows_file * row_stride:]
     last_seq = int(sq[-1]) if n_rows_file else None
     trailer_valid = len(tail) == 64 and _v6_trailer_ok(tail, hdr, n_rows_file, last_seq)
-    hdr_ok = _v6_hdr_crc_ok(prefix, hlen, hdr)
     kind = hdr.get("kind")
 
     # швы (правило 9.2)
     joints = []
-    for i in range(1, n_rows_file):
-        if (rs[i] != rs[i - 1]
-                or sq[i] != (sq[i - 1] + 1) % (2 ** 32)
-                or (fl[i] & ((1 << 4) | (1 << 5) | (1 << 7))) != 0):
-            joints.append(i)
+    for j in range(1, len(gidx)):
+        if (grs[j] != grs[j - 1]
+                or gsq[j] != (gsq[j - 1] + 1) % (2 ** 32)
+                or (gfl[j] & ((1 << 4) | (1 << 5) | (1 << 7))) != 0):
+            joints.append(int(gidx[j]))
 
     stitched_legacy = (kind == "segment" and not trailer_valid
                        and (n_rows_file > 64 or len(joints) > 0))
@@ -141,35 +174,40 @@ def _v6_inspect(prefix, hlen, hdr, payload, row_stride, n_rows_file, n_rows, rea
     # зазоры по row_seq
     gaps = []
     # п. 9.1 п.6 / 9.4: в НЕ первом сегменте сессии row_seq[0] = row_seq_first > 0 - норма, не потеря
-    _first_ok = (kind == "segment" and n_rows_file > 0 and "row_seq_first" in hdr
-                 and hdr["row_seq_first"] == int(sq[0]))
-    if n_rows > 0 and sq[0] > 0 and not (fl[0] & (1 << 5)) and kind != "export" and not _first_ok:
-        gaps.append({"after_slice": -1, "missing_rows": int(sq[0]),
-                     "gap_s": float(sq[0] * interval) if interval > 0 else float("nan"),
-                     "by": "row_seq_session"})
+    _first_ok = (kind == "segment" and m > 0 and "row_seq_first" in hdr
+                 and hdr["row_seq_first"] + int(gidx[0]) == int(gsq[0]))
+    if m > 0 and gsq[0] > 0:
+        if gfl[0] & (1 << 5):
+            gaps.append({"after_slice": -1, "missing_rows": int(gsq[0]),
+                         "gap_s": float(gsq[0] * interval) if interval > 0 else float("nan"),
+                         "by": "row_seq_session"})
+        elif kind != "export" and not _first_ok:
+            gaps.append({"after_slice": -1, "missing_rows": int(gsq[0]),
+                         "gap_s": float(gsq[0] * interval) if interval > 0 else float("nan"),
+                         "by": "row_seq_session"})
     _sess_sorted = {}
-    for i in range(1, n_rows):
-        if rs[i] == rs[i - 1]:
-            if sq[i] > sq[i - 1] + 1:
+    for j in range(1, m):
+        if grs[j] == grs[j - 1]:
+            if gsq[j] > gsq[j - 1] + 1:
                 # п. 9.4: перестановка не потеря - считаем значения, которых нет в сессии вообще
-                _sv = _sess_sorted.get(int(rs[i]))
+                _sv = _sess_sorted.get(int(grs[j]))
                 if _sv is None:
-                    _sv = _sess_sorted[int(rs[i])] = np.unique(sq[rs == rs[i]])
-                _present = int(np.searchsorted(_sv, sq[i], "left") - np.searchsorted(_sv, sq[i - 1], "right"))
-                missing = sq[i] - sq[i - 1] - 1 - _present
+                    _sv = _sess_sorted[int(grs[j])] = np.unique(gsq[grs == grs[j]])
+                _present = int(np.searchsorted(_sv, gsq[j], "left") - np.searchsorted(_sv, gsq[j - 1], "right"))
+                missing = gsq[j] - gsq[j - 1] - 1 - _present
                 if missing <= 0:
                     continue
-                gaps.append({"after_slice": i - 1, "missing_rows": int(missing),
+                gaps.append({"after_slice": int(gidx[j - 1]), "missing_rows": int(missing),
                              "gap_s": float(missing * interval) if interval > 0 else float("nan"),
                              "by": "row_seq"})
         else:
-            if sq[i] > 0 and not (fl[i] & (1 << 5)):
-                gaps.append({"after_slice": i - 1, "missing_rows": int(sq[i]),
-                             "gap_s": float(sq[i] * interval) if interval > 0 else float("nan"),
+            if gsq[j] > 0:
+                gaps.append({"after_slice": int(gidx[j - 1]), "missing_rows": int(gsq[j]),
+                             "gap_s": float(gsq[j] * interval) if interval > 0 else float("nan"),
                              "by": "row_seq_session"})
 
     # перестановки
-    reorders = sum(1 for i in range(1, n_rows) if rs[i] == rs[i - 1] and sq[i] <= sq[i - 1])
+    reorders = sum(1 for j in range(1, m) if grs[j] == grs[j - 1] and gsq[j] <= gsq[j - 1])
 
     # временная ось (правило 9.5)
     t0 = None
@@ -203,14 +241,13 @@ def _v6_inspect(prefix, hlen, hdr, payload, row_stride, n_rows_file, n_rows, rea
         "reorders": int(reorders),
         "clock_back": int(clock_back),
         "sessions": int(len(set(rs[:n_rows].tolist()))),
+        "key_excluded_bad_crc": int(n_rows_file - len(gidx)),
     }
-
-    if hdr_ok is False:
-        warnings.warn("ASWF: hdr_crc32 шапки не сходится — шапка повреждена")
 
     return {"trailer_valid": bool(trailer_valid), "report": report,
             "time_offsets": offs, "t0": (float(t0) if t0 is not None else None),
             "gaps": gaps}
+
 def load_aswf(path, *, max_slices: int | None = None) -> Spectrogram:
     path = Path(path)
     with open(path, "rb") as f:
@@ -233,6 +270,12 @@ def load_aswf(path, *, max_slices: int | None = None) -> Spectrogram:
         except (UnicodeDecodeError, json.JSONDecodeError) as exc:
             raise ValueError(f"ASWF: повреждённый/обрезанный заголовок {path}: {exc}") from exc
 
+        # Э§4, Э§6.2: hdr_crc32 проверяется при любой version, ключ ищется внутри разобранного объекта шапки
+        _hseg = raw_header.split(b"\x00")[0]
+        _hobj_end = (len(_hseg) - len(_hseg.lstrip())) + len(_htxt[:_hend].encode("utf-8"))
+        _hdr_ok = _v6_hdr_crc_ok(head + raw_header, header_len, hdr, _hobj_end)
+        if _hdr_ok is False:
+            warnings.warn("ASWF: hdr_crc32 шапки не сходится — шапка повреждена")
         n_channels = int(hdr.get("channels") or 0)
         if n_channels <= 0:
             raise ValueError(f"ASWF: неверное число каналов: {n_channels}")
@@ -282,6 +325,11 @@ def load_aswf(path, *, max_slices: int | None = None) -> Spectrogram:
             nonspec    = []
             row_stride = int(hdr.get("row_stride") or counts_bytes)
 
+        # Э§2: у v6 row_stride обязан быть равен offset(crc32) + 4 и больше 64, иначе файл не v6 (v1-v5 не затрагиваются)
+        if version >= 6 and use_fields and not compressed:
+            _crcf = all_fields.get("crc32")
+            if row_stride <= 64 or (_crcf is not None and row_stride != int(_crcf["offset"]) + 4):
+                raise ValueError(f"ASWF: row_stride={row_stride} не соответствует v6 (нужно offset(crc32)+4 и > 64): {path}")
         if not compressed and row_stride < counts_bytes:
             raise ValueError(f"ASWF: row_stride={row_stride} < counts_bytes={counts_bytes}")
 
@@ -468,7 +516,7 @@ def load_aswf(path, *, max_slices: int | None = None) -> Spectrogram:
     _v6 = None
     if not compressed:
         _v6 = _v6_inspect(head + raw_header, header_len, hdr, payload, row_stride, n_rows_file,
-                          n_rows, real_time_s, time_offsets_s, interval)
+                          n_rows, real_time_s, time_offsets_s, interval, hdr_ok=_hdr_ok)
         if _tail_pending and not (_v6 and _v6["trailer_valid"]):
             warnings.warn(f"ASWF: {path}: {_tail_pending} байт неполного последнего интервала отброшены")
     if _v6 is not None:
@@ -477,6 +525,8 @@ def load_aswf(path, *, max_slices: int | None = None) -> Spectrogram:
         time_gaps = _v6["gaps"] or None
         if integrity_report is not None:
             integrity_report.update(_v6["report"])
+    elif _hdr_ok is not None and integrity_report is not None:
+        integrity_report["hdr_crc_ok"] = _hdr_ok   # K7: ключ hdr_crc32 проверен и у файлов без полей v6
 
     # ====================== CALIBRATION / t0 =======================
     # Задача #DATA-1b/1c: межсегментные контроли (seg_seq/total_at_open) в сшитом файле вьюера

@@ -478,3 +478,153 @@ def test_v6_ostatok_posle_json_shapki_preduprezhdenie(tmp_path):
         res = load_aswf(q)
     assert res.counts.shape == (3, CH)
     assert res.integrity_report["hdr_crc_ok"] is True
+
+
+# ---------------------------------------------------------------------------
+# Правки загрузчика K3, K4, K7, K8 (2026-12-12, эталон ASWF_V6_SPEC.md, коммит 124794e).
+# ---------------------------------------------------------------------------
+
+def _v6_layout(path):
+    # смещение строк P, шаг строки S и карта смещений полей - из шапки файла
+    data = open(path, "rb").read()
+    hlen = struct.unpack("<I", data[4:8])[0]
+    hdr = json.loads(data[8:8 + hlen].rstrip(b" "))
+    off = {f["name"]: f["offset"] for f in hdr["row_fields"]}
+    return 8 + hlen + hdr["baseline"]["channels"] * 4, hdr["row_stride"], off
+
+
+def _poke_row(path, i, name, raw):
+    # портит байты поля name строки i БЕЗ пересчёта CRC строки (строка получает неверный CRC)
+    P, S, off = _v6_layout(path)
+    data = bytearray(open(path, "rb").read())
+    o = P + i * S + off[name]
+    data[o:o + len(raw)] = raw
+    open(path, "wb").write(bytes(data))
+    return str(path)
+
+
+def _resign_hdr(src, dst, mutate):
+    # правит JSON шапки функцией mutate(obj) и подписывает hdr_crc32 заново (трейлер не трогает)
+    data = open(src, "rb").read()
+    hlen = struct.unpack("<I", data[4:8])[0]
+    obj = json.loads(data[8:8 + hlen].rstrip(b" "))
+    obj.pop("hdr_crc32")
+    mutate(obj)
+    head = json.dumps(obj, separators=(",", ":")).encode()[:-1]
+    c = zlib.crc32(b"ASWF" + data[4:8] + head) & 0xFFFFFFFF
+    jb = head + b',"hdr_crc32":' + str(c).encode() + b"}"
+    jb += b" " * (hlen - len(jb))
+    open(dst, "wb").write(data[:8] + jb + data[8 + hlen:])
+    return str(dst)
+
+
+def _as_v5(obj):
+    # шапка v5: версия 5 и нет полей v6 (rec_session, row_seq, row_flags)
+    obj["version"] = 5
+    obj["row_fields"] = [f for f in obj["row_fields"]
+                         if f["name"] not in ("rec_session", "row_seq", "row_flags")]
+
+
+def _load_quiet(p):
+    with warnings.catch_warnings(record=True) as w:
+        warnings.simplefilter("always")
+        res = load_aswf(p)
+    return res, [str(x.message) for x in w]
+
+
+def test_k3_bit5_i_row_seq_k_poteryano_k_strok(tmp_path):
+    # Э§6.9: первая строка сессии с битом 5 и row_seq=k>0 - k строк потеряно на плате; row_seq_first в шапке этого не отменяет
+    for name, rfirst in (("a", None), ("b", 5)):
+        src = _build_v6(tmp_path / f"k3{name}_src.aswf", _rows(3), row_seqs=[5, 6, 7], flags=[32, 0, 0])
+        rep = _load_quiet(_rewrite_v6(src, tmp_path / f"k3{name}.aswf", row_seq_first=rfirst))[0].integrity_report
+        assert rep["rows_lost_by_row_seq"] == 5, name
+        assert [g["missing_rows"] for g in rep["row_seq_gaps"]] == [5], name
+
+
+def test_k3_bit5_pri_smene_sessii_vnutri_fajla(tmp_path):
+    # Э§6.9: смена сессии, первая строка новой сессии с битом 5 и row_seq=3 - потеряно 3
+    p = _build_v6(tmp_path / "k3s.aswf", _rows(4), rec_sessions=[7, 7, 8, 8],
+                  row_seqs=[0, 1, 3, 4], flags=[32, 0, 32, 0])
+    rep = _load_quiet(p)[0].integrity_report
+    assert rep["rows_lost_by_row_seq"] == 3
+
+
+def test_k3_ne_lomaet_nachalnyj_propusk_vtorogo_segmenta(tmp_path):
+    # поведение вьюера сохранено: не первый сегмент (без бита 5, row_seq_first == row_seq первой строки) - не потеря;
+    # бит 5 при row_seq=0 - тоже не потеря
+    rep = _load_quiet(_seg_nonfirst(tmp_path, "k3n", 40))[0].integrity_report
+    assert rep["rows_lost_by_row_seq"] == 0 and rep["row_seq_gaps"] == []
+    rep0 = _load_quiet(_build_v6(tmp_path / "k30.aswf", _rows(3)))[0].integrity_report
+    assert rep0["rows_lost_by_row_seq"] == 0
+
+
+def test_k4_stroka_s_plohim_crc_ne_beretsya_v_uchet_po_klyuchu(tmp_path):
+    # Э§6.9: порченая строка (row_seq=9, CRC неверен) в учёт не берётся: нет ложной потери 6 и перестановки;
+    # её ключ не подтверждён, поэтому номер 2 числится не полученным (потеря 1); строка остаётся в данных
+    p = _build_v6(tmp_path / "k4.aswf", _rows(4), row_seqs=[0, 1, 2, 3])
+    _poke_row(p, 2, "row_seq", struct.pack("<I", 9))
+    res, _w = _load_quiet(p)
+    rep = res.integrity_report
+    assert res.counts.shape[0] == 4
+    assert rep["bad"] == 1 and rep["bad_rows"] == [2]
+    assert rep["rows_lost_by_row_seq"] == 1
+    assert [(g["after_slice"], g["missing_rows"]) for g in rep["row_seq_gaps"]] == [(1, 1)]
+    assert rep["reorders"] == 0
+    assert rep["key_excluded_bad_crc"] == 1
+
+
+def test_k4_stroka_s_plohim_crc_ne_daet_shva(tmp_path):
+    # порченая rec_session последней строки не создаёт шва (Э§6.11 опирается на ключи строк)
+    p = _build_v6(tmp_path / "k4j.aswf", _rows(4))
+    _poke_row(p, 3, "rec_session", struct.pack("<I", 99))
+    rep = _load_quiet(p)[0].integrity_report
+    assert rep["bad"] == 1 and rep["joints"] == []
+    # контроль: та же подмена с верным CRC строки - шов есть (счёт не отключён совсем)
+    P, S, off = _v6_layout(p)
+    data = bytearray(open(p, "rb").read())
+    a = P + 3 * S
+    data[a + S - 4:a + S] = struct.pack("<I", zlib.crc32(bytes(data[a:a + S - 4])) & 0xFFFFFFFF)
+    open(p, "wb").write(bytes(data))
+    assert _load_quiet(p)[0].integrity_report["joints"] == [3]
+
+
+def test_k7_hdr_crc32_proveryaetsya_u_v5(tmp_path):
+    # Э§6.2: hdr_crc32 - при любой version, если ключ есть
+    src = _build_v6(tmp_path / "k7_src.aswf", _rows(3), trailer=False)
+    good = _resign_hdr(src, tmp_path / "k7ok.aswf", _as_v5)
+    res, w = _load_quiet(good)
+    assert res.integrity_report["hdr_crc_ok"] is True
+    assert not any("hdr_crc32" in m for m in w)
+    bad = tmp_path / "k7bad.aswf"
+    bad.write_bytes(open(good, "rb").read().replace(b'"interval_sec":60', b'"interval_sec":61', 1))
+    res, w = _load_quiet(str(bad))
+    assert res.integrity_report["hdr_crc_ok"] is False
+    assert any("hdr_crc32" in m for m in w)
+
+
+def test_k7_klyuch_ishchetsya_v_razobrannom_obekte(tmp_path):
+    # текст после закрывающей } шапки с подстрокой ,"hdr_crc32": в поиск ключа не входит
+    p = _build_v6(tmp_path / "k7j_src.aswf", _rows(3))
+    q = _rewrite_v6(p, tmp_path / "k7j.aswf", junk=b' #,"hdr_crc32":1')
+    res, w = _load_quiet(q)
+    assert res.integrity_report["hdr_crc_ok"] is True
+    assert any("остаток после JSON" in m for m in w)
+    assert not any("hdr_crc32" in m for m in w)
+
+
+def test_k8_row_stride_ne_raven_offset_crc32_plus_4_otkaz(tmp_path):
+    # Э§2: row_stride обязан быть равен offset(crc32)+4, иначе файл не v6
+    src = _build_v6(tmp_path / "k8_src.aswf", _rows(3))
+    q = _resign_hdr(src, tmp_path / "k8.aswf", lambda o: o.update(row_stride=o["row_stride"] + 4))
+    with pytest.raises(ValueError, match="row_stride"):
+        load_aswf(q)
+
+
+def test_k8_row_stride_ne_bolshe_64_otkaz_a_v5_chitaetsya(tmp_path):
+    # Э§2: S <= 64 - не v6 (channels=8 даёт S=58, offset(crc32)+4 == S выполнено - отказ именно по S <= 64)
+    p = _build_v6(tmp_path / "k8s.aswf", [[10] + [1] * 7 for _ in range(3)], channels=8, trailer=False)
+    with pytest.raises(ValueError, match="row_stride"):
+        load_aswf(p)
+    # v1-v5 правило не затрагивает: тот же файл с version=5 читается
+    q = _resign_hdr(p, tmp_path / "k8s5.aswf", _as_v5)
+    assert _load_quiet(q)[0].counts.shape == (3, 8)
