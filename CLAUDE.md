@@ -25,7 +25,7 @@
 - **Зоны агентов (§12):** это моя зона (скилл `atomspectra-waterfall-viewer-dev`). Чужие зоны
   (ESP32, SpectraVibe `gamma-spectrum-analysis` и т.п.) — read-only / писать промпт владельцу.
 - **Тесты:** `pytest` под headless-Qt — `QT_QPA_PLATFORM=offscreen`, `PYTHONIOENCODING=utf-8`.
-  Полный прогон на момент 0.1.21 (чтение ASWF v6, ветка `v6-reader`) при чистой копии коммита —
+  Полный прогон на момент 0.1.22 (код как в 0.1.21: чтение ASWF v6) при чистой копии коммита —
   893 collected: 890 passed, 3 skipped (`requires_sample` без `sample_data/waterfall_sample.n42`, `.gitignore`).
   +6 passed (859 итого) только с local-only `sample_data/waterfall_sample.n42` +
   `scripts/proto_peaks3d.py`/`tests/test_proto_peaks3d.py` (не в репо, хардкодят PII).
