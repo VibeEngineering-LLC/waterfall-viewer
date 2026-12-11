@@ -489,6 +489,7 @@ Each element is a uint16 LE word:
 | v1      | 16384 bytes per row. No duration field. `row_stride` absent from header. |
 | v2      | +2-byte uint16 LE duration appended to each row. `row_stride=16386`, `row_time` added to header. |
 | v3      | Self-describing `row_fields`; optional `baseline` section; optional RLE compression; per-row `timestamp`, GPS, and `dose_rate_usv_h`. |
+| v6      | `row_seq`, `rec_session`, `row_flags` per row; `hdr_crc32` in the header; 64-byte segment trailer `ASWT`; losses counted by continuous row number. See the "v6" section below. |
 
 ---
 
