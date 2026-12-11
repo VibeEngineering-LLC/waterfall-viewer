@@ -11,7 +11,8 @@ any energy line — into a plot of its evolution over time.
 **Supported formats:** AtomSpectra (`.aswf`, native binary waterfall, versions **v1–v6** — including
 detector temperature, GPS, per-row CRC32, and in v6 the segment trailer, header checksum and
 continuous row numbering), RadiaCode (`.rcspg`, JSON — tested on RadiaCode-110),
-and ANSI N42.42-2011 (`.n42`/`.xml`). Energy calibration is read directly from the file (polynomial
+text spectrograms from the AtomSpectra mobile app (`.txt`, `FORMAT: 3`, per-slice GPS; detected by
+the signature inside the file), and ANSI N42.42-2011 (`.n42`/`.xml`). Energy calibration is read directly from the file (polynomial
 from the `.aswf` header / `coefficients` / `CoefficientValues`).
 
 ![Python](https://img.shields.io/badge/Python-3.12%20%7C%203.14-blue) ![GUI](https://img.shields.io/badge/GUI-PySide6%20(Qt)-green) ![3D](https://img.shields.io/badge/3D-pyqtgraph%20%2B%20OpenGL-orange) ![Format](https://img.shields.io/badge/format-ANSI%20N42.42--2011-yellowgreen) ![License](https://img.shields.io/badge/license-MIT-lightgrey)
@@ -142,6 +143,7 @@ awf/
                            self-describing row_fields; RLE, baseline, per-row CRC32, temperature.
   io/n42_loader.py       — streaming N42 loader (CountedZeroes decoder; iterparse for day-long files).
   io/rcspg_loader.py     — RadiaCode loader (.rcspg, JSON): pulses→counts, calib from coefficients.
+  io/asspg_loader.py     — AtomSpectra mobile text-spectrogram loader (.txt, FORMAT: 3, per-slice GPS).
   io/nuclide_lib.py      — nuclide library: LSRM .lib parser (win-1251 XML) + our JSON loader.
   data/nuclides.json     — built-in library (21 nuclides, gamma-line energies/intensities).
   analysis/              — peak search/identification (curve_fit), deconvolution, decay chains, MDA.
