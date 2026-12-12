@@ -1,6 +1,6 @@
 # Waterfall Viewer
 
-> **Unofficial project.** Not affiliated with, endorsed, sponsored or approved by the manufacturers or rights holders of the products and formats mentioned here (AtomSpectra, RadiaCode). Their names are used only to identify compatibility.
+> **Unofficial project.** Not affiliated with, endorsed, sponsored or approved by the manufacturers or rights holders of the products and formats mentioned here (AtomSpectra, RadiaCode, LSRM SpectraLine, InterSpec, BecqMoni). Their names are used only to identify compatibility.
 
 A viewer and analyzer for **waterfall spectrograms** from gamma-ray spectrometers: a long recording
 (a day-long log, tens of thousands of spectra) unfolds into a 3D surface and a 2D **Time × Energy**

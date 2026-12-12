@@ -16,6 +16,7 @@ hiddenimports = (
 
 # Данные awf (nuclides.json и т.п.)
 datas = collect_data_files("awf", includes=["data/*.json"])
+datas.append(("THIRD_PARTY_NOTICES.md", "."))
 
 # Плагины PySide6 (платформы, стили, иконки)
 _pyside_root = os.path.dirname(PySide6.__file__)
