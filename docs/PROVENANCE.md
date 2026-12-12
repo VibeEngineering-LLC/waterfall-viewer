@@ -11,4 +11,5 @@ This file records how the knowledge about the formats and data used by Waterfall
 | BecqMoni XML, binary LSRM `.spe` writer | `awf/io/becqmoni_loader.py`, `becqmoni_writer.py`, `spe_writer.py` | Ported from the SpectraVibe modules `becqmoni_xml.py` and `lsrm_spe.py`; BecqMoni is open source / перенесено из модулей SpectraVibe |
 | Text `.spe` (`$DATA:` sections), CSV | `awf/io/spe_loader.py`, `csv_loader.py` | Plain text formats, read by observation of files / текстовые форматы |
 | LSRM `.lib` and `.efr` files supplied by the user | `awf/io/nuclide_lib.py`, `awf/analysis/efficiency.py` | Observation of the files / наблюдение за файлами |
+| Default efficiency points (Гамма-1С, 15 cm) | `awf/analysis/efficiency.py` | Efficiency points of the owner's own detector (owner's calibration) / точки эффективности собственного детектора Гамма-1С, калибровка владельца |
 | Nuclide lines in `awf/data/nuclides.json` | `scripts/gen_nuclides_json.py` | Generated from IAEA LiveChart of Nuclides (ENSDF evaluated data); chain lines are summed in secular equilibrium / сгенерировано из данных ENSDF (IAEA LiveChart), линии цепочек просуммированы в вековом равновесии |
