@@ -238,8 +238,7 @@ def main():
         lib["nuclides"].extend(added)
         line_count = sum(len(n["lines"]) for n in lib["nuclides"])
         prov = lib.setdefault("_provenance", {})
-        prov["source"] = ("LSRM SpectraLine (УДС-ГЦ 2024) + IAEA LiveChart ENSDF "
-                          "(decay_rads, rad_types=g)")
+        prov["source"] = "IAEA LiveChart of Nuclides (ENSDF), decay_rads, rad_types=g"
         prov["iaea_added"] = len(added)
         prov["iaea_endpoint"] = ("https://www-nds.iaea.org/relnsd/v1/data?"
                                  "fields=decay_rads&rad_types=g")

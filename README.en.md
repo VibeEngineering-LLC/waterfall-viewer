@@ -49,7 +49,7 @@ Architectural inspiration — [InterSpec (Sandia)](https://github.com/sandialabs
 - **Cross-sections (by channel/band)** — time series of intensity in a selected energy band
   (energy window with line presets, e.g. Cs-137 662 keV), total-cps curve.
 - **ROI selections** — spectrum of the time window + time series of the band + total counts in a rectangle.
-- **Nuclide library** — select a nuclide/family (21 nuclides, LSRM SpectraLine data) to highlight
+- **Nuclide library** — select a nuclide/family (83 nuclides, ENSDF data from IAEA LiveChart) to highlight
   gamma-line energies with vertical markers; intensity filter included.
 - **Analytics** — peak search and identification, FWHM(E), background/MDA, decay-chain analysis.
 
@@ -147,7 +147,7 @@ awf/
   io/rcspg_loader.py     — RadiaCode loader (.rcspg, JSON): pulses→counts, calib from coefficients.
   io/asspg_loader.py     — AtomSpectra mobile text-spectrogram loader (.txt, FORMAT: 3, per-slice GPS).
   io/nuclide_lib.py      — nuclide library: LSRM .lib parser (win-1251 XML) + our JSON loader.
-  data/nuclides.json     — built-in library (21 nuclides, gamma-line energies/intensities).
+  data/nuclides.json     — built-in library (83 nuclides, gamma-line energies/intensities).
   analysis/              — peak search/identification (curve_fit), deconvolution, decay chains, MDA.
   ui/view3d.py           — Waterfall3DView (GLViewWidget + GLSurfacePlotItem).
   ui/panels.py           — HeatmapPanel (2D + ROI + temperature overlay), SlicePanel (spectrum + series + markers).

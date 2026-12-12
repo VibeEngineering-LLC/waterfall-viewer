@@ -1,178 +1,219 @@
 {
   "_provenance": {
-    "source": "LSRM SpectraLine (УДС-ГЦ 2024) + IAEA LiveChart ENSDF (decay_rads, rad_types=g)",
-    "library_version": "2.0",
-    "database_version": "26",
-    "note": "Энергии и интенсивности гамма-линий — физические константы. Извлечено парсером awf/io/nuclide_lib.py.",
-    "nuclide_count": 83,
-    "line_count": 871,
+    "source": "IAEA LiveChart of Nuclides (ENSDF), decay_rads, rad_types=g",
+    "endpoint": "https://www-nds.iaea.org/relnsd/v1/data?fields=decay_rads&rad_types=g",
+    "fetch_date": "2026-12-12",
+    "note": "Линии и периоды полураспада из ENSDF; used=I>=1% для части нуклидов",
     "categorized": true,
-    "iaea_added": 62,
-    "iaea_endpoint": "https://www-nds.iaea.org/relnsd/v1/data?fields=decay_rads&rad_types=g",
-    "iaea_fetch_date": "2026-06-27"
+    "nuclide_count": 83,
+    "line_count": 981
   },
   "nuclides": [
     {
       "name": "Am-241",
       "half_life_value": 432.6,
       "half_life_unit": "year",
-      "gamma_constant": 0.118348,
+      "gamma_constant": null,
       "atomic_mass": 241,
       "category": "technogenic",
       "lifetime": "long",
       "lines": [
         {
+          "energy": 26.3446,
+          "intensity": 2.27,
+          "d_energy": null,
+          "d_intensity": 0.12212817037850031,
+          "line_type": "gamma",
+          "used": true
+        },
+        {
+          "energy": 33.196,
+          "intensity": 0.126,
+          "d_energy": null,
+          "d_intensity": 0.0032538592471094995,
+          "line_type": "gamma",
+          "used": false
+        },
+        {
           "energy": 59.5409,
           "intensity": 35.9,
-          "d_energy": 0.0001,
-          "d_intensity": 0.4,
-          "line_type": null,
+          "d_energy": null,
+          "d_intensity": 0.3657608508301565,
+          "line_type": "gamma",
           "used": true
         }
-      ]
+      ],
+      "_source": "IAEA LiveChart ENSDF (decay_rads, rad_types=g)"
     },
     {
       "name": "Ba-133",
       "half_life_value": 10.551,
       "half_life_unit": "year",
-      "gamma_constant": 1.984837,
+      "gamma_constant": null,
       "atomic_mass": 133,
       "category": "technogenic",
       "lifetime": "long",
       "lines": [
         {
           "energy": 53.1622,
-          "intensity": 2.14,
-          "d_energy": 0.0006,
-          "d_intensity": 0.03,
-          "line_type": null,
+          "intensity": 2.140725,
+          "d_energy": null,
+          "d_intensity": 0.03170991406484729,
+          "line_type": "gamma",
+          "used": true
+        },
+        {
+          "energy": 79.6142,
+          "intensity": 2.649535,
+          "d_energy": null,
+          "d_intensity": 0.05029861199874207,
+          "line_type": "gamma",
           "used": true
         },
         {
           "energy": 80.9979,
-          "intensity": 32.9,
-          "d_energy": 0.0011,
-          "d_intensity": 0.3,
-          "line_type": null,
+          "intensity": 32.94855,
+          "d_energy": null,
+          "d_intensity": 0.3262420184464288,
+          "line_type": "gamma",
           "used": true
         },
         {
+          "energy": 160.612,
+          "intensity": 0.637874,
+          "d_energy": null,
+          "d_intensity": 0.0053344433861463,
+          "line_type": "gamma",
+          "used": false
+        },
+        {
+          "energy": 223.2368,
+          "intensity": 0.452965,
+          "d_energy": null,
+          "d_intensity": 0.0033984224649092703,
+          "line_type": "gamma",
+          "used": false
+        },
+        {
           "energy": 276.3989,
-          "intensity": 7.16,
-          "d_energy": 0.0012,
-          "d_intensity": 0.05,
-          "line_type": null,
+          "intensity": 7.16057,
+          "d_energy": null,
+          "d_intensity": 0.04865540772617161,
+          "line_type": "gamma",
           "used": true
         },
         {
           "energy": 302.8508,
-          "intensity": 18.34,
-          "d_energy": 0.0005,
-          "d_intensity": 0.13,
-          "line_type": null,
+          "intensity": 18.335775,
+          "d_energy": null,
+          "d_intensity": 0.12500766826479087,
+          "line_type": "gamma",
           "used": true
         },
         {
           "energy": 356.0129,
-          "intensity": 62.0,
-          "d_energy": 0.0007,
-          "d_intensity": 0.6,
-          "line_type": null,
+          "intensity": 62.05,
+          "d_energy": null,
+          "d_intensity": 0.19,
+          "line_type": "gamma",
           "used": true
         },
         {
           "energy": 383.8485,
-          "intensity": 8.94,
-          "d_energy": 0.0012,
-          "d_intensity": 0.06,
-          "line_type": null,
+          "intensity": 8.941405,
+          "d_energy": null,
+          "d_intensity": 0.06219544730926855,
+          "line_type": "gamma",
           "used": true
         }
-      ]
+      ],
+      "_source": "IAEA LiveChart ENSDF (decay_rads, rad_types=g)"
     },
     {
       "name": "Bi-207",
       "half_life_value": 31.55,
       "half_life_unit": "year",
-      "gamma_constant": 15.122747,
+      "gamma_constant": null,
       "atomic_mass": 207,
       "category": "technogenic",
       "lifetime": "long",
       "lines": [
         {
-          "energy": 74.969,
-          "intensity": 36.8,
-          "d_energy": 0.0009,
-          "d_intensity": 1.1,
-          "line_type": "X",
-          "used": false
-        },
-        {
-          "energy": 84.938,
-          "intensity": 8.52,
-          "d_energy": 0.0,
-          "d_intensity": 0.26,
-          "line_type": "X",
-          "used": false
-        },
-        {
           "energy": 569.698,
           "intensity": 97.75,
-          "d_energy": 0.002,
+          "d_energy": null,
           "d_intensity": 0.03,
-          "line_type": null,
+          "line_type": "gamma",
           "used": true
+        },
+        {
+          "energy": 897.77,
+          "intensity": 0.128,
+          "d_energy": null,
+          "d_intensity": 0.005,
+          "line_type": "gamma",
+          "used": false
         },
         {
           "energy": 1063.656,
           "intensity": 74.5,
-          "d_energy": 0.003,
+          "d_energy": null,
           "d_intensity": 0.3,
-          "line_type": null,
+          "line_type": "gamma",
           "used": true
+        },
+        {
+          "energy": 1442.2,
+          "intensity": 0.131,
+          "d_energy": null,
+          "d_intensity": 0.002,
+          "line_type": "gamma",
+          "used": false
         },
         {
           "energy": 1460.0,
           "intensity": 1.61,
-          "d_energy": 1.5,
+          "d_energy": null,
           "d_intensity": 0.06,
-          "line_type": null,
-          "used": false
+          "line_type": "gamma",
+          "used": true
         },
         {
           "energy": 1770.228,
           "intensity": 6.87,
-          "d_energy": 0.009,
+          "d_energy": null,
           "d_intensity": 0.03,
-          "line_type": null,
+          "line_type": "gamma",
           "used": true
         }
-      ]
+      ],
+      "_source": "IAEA LiveChart ENSDF (decay_rads, rad_types=g)"
     },
     {
       "name": "Cd-109",
-      "half_life_value": 461.4,
+      "half_life_value": 461.9,
       "half_life_unit": "day",
-      "gamma_constant": 0.014393,
+      "gamma_constant": null,
       "atomic_mass": 109,
       "category": "technogenic",
       "lifetime": "long",
       "lines": [
         {
           "energy": 88.0336,
-          "intensity": 3.7,
-          "d_energy": 0.0001,
-          "d_intensity": 0.1,
-          "line_type": null,
+          "intensity": 3.644,
+          "d_energy": null,
+          "d_intensity": 0.016,
+          "line_type": "gamma",
           "used": true
         }
-      ]
+      ],
+      "_source": "IAEA LiveChart ENSDF (decay_rads, rad_types=g)"
     },
     {
       "name": "Ce-139",
-      "half_life_value": 137.641,
+      "half_life_value": 137.63,
       "half_life_unit": "day",
-      "gamma_constant": 0.64652,
+      "gamma_constant": null,
       "atomic_mass": 139,
       "category": "technogenic",
       "lifetime": "long",
@@ -180,45 +221,63 @@
         {
           "energy": 165.8575,
           "intensity": 79.9,
-          "d_energy": 0.0011,
-          "d_intensity": 0.01,
-          "line_type": null,
+          "d_energy": null,
+          "d_intensity": 0.05,
+          "line_type": "gamma",
           "used": true
         }
-      ]
+      ],
+      "_source": "IAEA LiveChart ENSDF (decay_rads, rad_types=g)"
     },
     {
       "name": "Co-57",
       "half_life_value": 271.74,
       "half_life_unit": "day",
-      "gamma_constant": 0.550901,
+      "gamma_constant": null,
       "atomic_mass": 57,
       "category": "technogenic",
       "lifetime": "long",
       "lines": [
         {
+          "energy": 14.4129,
+          "intensity": 9.16,
+          "d_energy": null,
+          "d_intensity": 0.15,
+          "line_type": "gamma",
+          "used": true
+        },
+        {
           "energy": 122.06065,
           "intensity": 85.6,
-          "d_energy": 0.00012,
+          "d_energy": null,
           "d_intensity": 0.17,
-          "line_type": null,
+          "line_type": "gamma",
           "used": true
         },
         {
           "energy": 136.47356,
           "intensity": 10.68,
-          "d_energy": 0.00029,
+          "d_energy": null,
           "d_intensity": 0.08,
-          "line_type": null,
+          "line_type": "gamma",
           "used": true
+        },
+        {
+          "energy": 692.41,
+          "intensity": 0.149,
+          "d_energy": null,
+          "d_intensity": 0.01,
+          "line_type": "gamma",
+          "used": false
         }
-      ]
+      ],
+      "_source": "IAEA LiveChart ENSDF (decay_rads, rad_types=g)"
     },
     {
       "name": "Co-60",
       "half_life_value": 1925.28,
       "half_life_unit": "day",
-      "gamma_constant": 12.472121,
+      "gamma_constant": null,
       "atomic_mass": 60,
       "category": "technogenic",
       "lifetime": "long",
@@ -226,104 +285,131 @@
         {
           "energy": 1173.228,
           "intensity": 99.85,
-          "d_energy": 0.003,
+          "d_energy": null,
           "d_intensity": 0.03,
-          "line_type": null,
+          "line_type": "gamma",
           "used": true
         },
         {
           "energy": 1332.492,
           "intensity": 99.9826,
-          "d_energy": 0.004,
+          "d_energy": null,
           "d_intensity": 0.0006,
-          "line_type": null,
+          "line_type": "gamma",
           "used": true
         }
-      ]
+      ],
+      "_source": "IAEA LiveChart ENSDF (decay_rads, rad_types=g)"
     },
     {
       "name": "Cs-134",
       "half_life_value": 2.0652,
       "half_life_unit": "year",
-      "gamma_constant": 8.673998,
+      "gamma_constant": null,
       "atomic_mass": 134,
       "category": "fission",
       "lifetime": "long",
       "lines": [
         {
+          "energy": 475.365,
+          "intensity": 1.477,
+          "d_energy": null,
+          "d_intensity": 0.007,
+          "line_type": "gamma",
+          "used": true
+        },
+        {
           "energy": 563.246,
           "intensity": 8.338,
-          "d_energy": 0.005,
+          "d_energy": null,
           "d_intensity": 0.014,
-          "line_type": null,
+          "line_type": "gamma",
           "used": true
         },
         {
           "energy": 569.331,
           "intensity": 15.373,
-          "d_energy": 0.003,
+          "d_energy": null,
           "d_intensity": 0.017,
-          "line_type": null,
+          "line_type": "gamma",
           "used": true
         },
         {
           "energy": 604.721,
           "intensity": 97.62,
-          "d_energy": 0.002,
+          "d_energy": null,
           "d_intensity": 0.11,
-          "line_type": null,
+          "line_type": "gamma",
           "used": true
         },
         {
           "energy": 795.864,
           "intensity": 85.46,
-          "d_energy": 0.004,
+          "d_energy": null,
           "d_intensity": 0.06,
-          "line_type": null,
+          "line_type": "gamma",
           "used": true
         },
         {
           "energy": 801.953,
           "intensity": 8.688,
-          "d_energy": 0.004,
+          "d_energy": null,
           "d_intensity": 0.016,
-          "line_type": null,
+          "line_type": "gamma",
+          "used": true
+        },
+        {
+          "energy": 1038.61,
+          "intensity": 0.99,
+          "d_energy": null,
+          "d_intensity": 0.003,
+          "line_type": "gamma",
+          "used": false
+        },
+        {
+          "energy": 1167.968,
+          "intensity": 1.79,
+          "d_energy": null,
+          "d_intensity": 0.005,
+          "line_type": "gamma",
           "used": true
         },
         {
           "energy": 1365.185,
           "intensity": 3.017,
-          "d_energy": 0.007,
+          "d_energy": null,
           "d_intensity": 0.008,
-          "line_type": null,
+          "line_type": "gamma",
           "used": true
         }
-      ]
+      ],
+      "_source": "IAEA LiveChart ENSDF (decay_rads, rad_types=g)"
     },
     {
       "name": "Cs-137",
       "half_life_value": 30.08,
       "half_life_unit": "year",
-      "gamma_constant": 3.180164,
+      "gamma_constant": null,
       "atomic_mass": 137,
       "category": "fission",
       "lifetime": "long",
       "lines": [
         {
           "energy": 661.657,
-          "intensity": 85.13,
-          "d_energy": 0.003,
-          "d_intensity": 0.19,
-          "line_type": null,
+          "intensity": 85.1,
+          "d_energy": null,
+          "d_intensity": 0.2,
+          "line_type": "gamma",
           "used": true
         }
-      ]
+      ],
+      "_source": "IAEA LiveChart ENSDF (decay_rads, rad_types=g)"
     },
     {
       "name": "Eu-152",
       "half_life_value": 13.517,
       "half_life_unit": "year",
-      "gamma_constant": 5.919453,
+      "gamma_constant": null,
       "atomic_mass": 152,
       "category": "technogenic",
       "lifetime": "long",
@@ -331,122 +417,331 @@
         {
           "energy": 121.7817,
           "intensity": 28.53,
-          "d_energy": 0.0003,
+          "d_energy": null,
           "d_intensity": 0.16,
-          "line_type": null,
+          "line_type": "gamma",
           "used": true
         },
         {
           "energy": 244.6974,
           "intensity": 7.55,
-          "d_energy": 0.0008,
+          "d_energy": null,
           "d_intensity": 0.04,
-          "line_type": null,
+          "line_type": "gamma",
           "used": true
+        },
+        {
+          "energy": 295.9387,
+          "intensity": 0.44,
+          "d_energy": null,
+          "d_intensity": 0.004,
+          "line_type": "gamma",
+          "used": false
+        },
+        {
+          "energy": 329.41,
+          "intensity": 0.1213,
+          "d_energy": null,
+          "d_intensity": 0.0024,
+          "line_type": "gamma",
+          "used": false
         },
         {
           "energy": 344.2785,
           "intensity": 26.59,
-          "d_energy": 0.0012,
+          "d_energy": null,
           "d_intensity": 0.2,
-          "line_type": null,
+          "line_type": "gamma",
           "used": true
+        },
+        {
+          "energy": 367.7891,
+          "intensity": 0.859,
+          "d_energy": null,
+          "d_intensity": 0.006,
+          "line_type": "gamma",
+          "used": false
         },
         {
           "energy": 411.1165,
           "intensity": 2.237,
-          "d_energy": 0.0012,
+          "d_energy": null,
           "d_intensity": 0.013,
-          "line_type": null,
+          "line_type": "gamma",
+          "used": true
+        },
+        {
+          "energy": 416.02,
+          "intensity": 0.1088,
+          "d_energy": null,
+          "d_intensity": 0.0019,
+          "line_type": "gamma",
           "used": false
         },
         {
           "energy": 443.9606,
-          "intensity": 2.827,
-          "d_energy": 0.0016,
+          "intensity": 3.125,
+          "d_energy": null,
           "d_intensity": 0.014,
-          "line_type": null,
+          "line_type": "gamma",
+          "used": true
+        },
+        {
+          "energy": 488.6792,
+          "intensity": 0.414,
+          "d_energy": null,
+          "d_intensity": 0.003,
+          "line_type": "gamma",
+          "used": false
+        },
+        {
+          "energy": 503.467,
+          "intensity": 0.1524,
+          "d_energy": null,
+          "d_intensity": 0.002,
+          "line_type": "gamma",
+          "used": false
+        },
+        {
+          "energy": 563.986,
+          "intensity": 0.494,
+          "d_energy": null,
+          "d_intensity": 0.005,
+          "line_type": "gamma",
+          "used": false
+        },
+        {
+          "energy": 566.438,
+          "intensity": 0.131,
+          "d_energy": null,
+          "d_intensity": 0.003,
+          "line_type": "gamma",
+          "used": false
+        },
+        {
+          "energy": 586.2648,
+          "intensity": 0.455,
+          "d_energy": null,
+          "d_intensity": 0.004,
+          "line_type": "gamma",
+          "used": false
+        },
+        {
+          "energy": 656.489,
+          "intensity": 0.1441,
+          "d_energy": null,
+          "d_intensity": 0.0022,
+          "line_type": "gamma",
+          "used": false
+        },
+        {
+          "energy": 674.64,
+          "intensity": 0.169,
+          "d_energy": null,
+          "d_intensity": 0.003,
+          "line_type": "gamma",
+          "used": false
+        },
+        {
+          "energy": 678.623,
+          "intensity": 0.473,
+          "d_energy": null,
+          "d_intensity": 0.004,
+          "line_type": "gamma",
+          "used": false
+        },
+        {
+          "energy": 688.67,
+          "intensity": 0.856,
+          "d_energy": null,
+          "d_intensity": 0.006,
+          "line_type": "gamma",
+          "used": false
+        },
+        {
+          "energy": 719.346,
+          "intensity": 0.345,
+          "d_energy": null,
+          "d_intensity": 0.008,
+          "line_type": "gamma",
+          "used": false
+        },
+        {
+          "energy": 764.88,
+          "intensity": 0.189,
+          "d_energy": null,
+          "d_intensity": 0.004,
+          "line_type": "gamma",
           "used": false
         },
         {
           "energy": 778.9045,
           "intensity": 12.93,
-          "d_energy": 0.0024,
+          "d_energy": null,
           "d_intensity": 0.08,
-          "line_type": null,
+          "line_type": "gamma",
           "used": true
+        },
+        {
+          "energy": 810.451,
+          "intensity": 0.317,
+          "d_energy": null,
+          "d_intensity": 0.003,
+          "line_type": "gamma",
+          "used": false
+        },
+        {
+          "energy": 841.574,
+          "intensity": 0.168,
+          "d_energy": null,
+          "d_intensity": 0.003,
+          "line_type": "gamma",
+          "used": false
         },
         {
           "energy": 867.38,
           "intensity": 4.23,
-          "d_energy": 0.003,
+          "d_energy": null,
           "d_intensity": 0.03,
-          "line_type": null,
+          "line_type": "gamma",
+          "used": true
+        },
+        {
+          "energy": 919.337,
+          "intensity": 0.419,
+          "d_energy": null,
+          "d_intensity": 0.005,
+          "line_type": "gamma",
+          "used": false
+        },
+        {
+          "energy": 926.31,
+          "intensity": 0.272,
+          "d_energy": null,
+          "d_intensity": 0.003,
+          "line_type": "gamma",
+          "used": false
+        },
+        {
+          "energy": 963.367,
+          "intensity": 0.14,
+          "d_energy": null,
+          "d_intensity": 0.006,
+          "line_type": "gamma",
           "used": false
         },
         {
           "energy": 964.057,
           "intensity": 14.51,
-          "d_energy": 0.005,
+          "d_energy": null,
           "d_intensity": 0.07,
-          "line_type": null,
+          "line_type": "gamma",
+          "used": true
+        },
+        {
+          "energy": 1005.27,
+          "intensity": 0.659,
+          "d_energy": null,
+          "d_intensity": 0.011,
+          "line_type": "gamma",
+          "used": false
+        },
+        {
+          "energy": 1084.0,
+          "intensity": 0.245,
+          "d_energy": null,
+          "d_intensity": 0.008,
+          "line_type": "gamma",
           "used": false
         },
         {
           "energy": 1085.837,
           "intensity": 10.11,
-          "d_energy": 0.01,
+          "d_energy": null,
           "d_intensity": 0.05,
-          "line_type": null,
-          "used": false
+          "line_type": "gamma",
+          "used": true
         },
         {
           "energy": 1089.737,
           "intensity": 1.734,
-          "d_energy": 0.005,
+          "d_energy": null,
           "d_intensity": 0.011,
-          "line_type": null,
+          "line_type": "gamma",
+          "used": true
+        },
+        {
+          "energy": 1109.18,
+          "intensity": 0.189,
+          "d_energy": null,
+          "d_intensity": 0.006,
+          "line_type": "gamma",
           "used": false
         },
         {
           "energy": 1112.076,
           "intensity": 13.67,
-          "d_energy": 0.003,
+          "d_energy": null,
           "d_intensity": 0.08,
-          "line_type": null,
+          "line_type": "gamma",
           "used": true
         },
         {
           "energy": 1212.948,
           "intensity": 1.415,
-          "d_energy": 0.011,
+          "d_energy": null,
           "d_intensity": 0.008,
-          "line_type": null,
+          "line_type": "gamma",
           "used": true
+        },
+        {
+          "energy": 1249.94,
+          "intensity": 0.187,
+          "d_energy": null,
+          "d_intensity": 0.003,
+          "line_type": "gamma",
+          "used": false
         },
         {
           "energy": 1299.142,
           "intensity": 1.633,
-          "d_energy": 0.008,
+          "d_energy": null,
           "d_intensity": 0.011,
-          "line_type": null,
+          "line_type": "gamma",
           "used": true
         },
         {
           "energy": 1408.013,
           "intensity": 20.87,
-          "d_energy": 0.003,
+          "d_energy": null,
           "d_intensity": 0.09,
-          "line_type": null,
+          "line_type": "gamma",
           "used": true
+        },
+        {
+          "energy": 1457.643,
+          "intensity": 0.497,
+          "d_energy": null,
+          "d_intensity": 0.004,
+          "line_type": "gamma",
+          "used": false
+        },
+        {
+          "energy": 1528.1,
+          "intensity": 0.279,
+          "d_energy": null,
+          "d_intensity": 0.003,
+          "line_type": "gamma",
+          "used": false
         }
-      ]
+      ],
+      "_source": "IAEA LiveChart ENSDF (decay_rads, rad_types=g)"
     },
     {
       "name": "Eu-154",
-      "half_life_value": 8.601,
+      "half_life_value": 8.592,
       "half_life_unit": "year",
-      "gamma_constant": 6.404538,
+      "gamma_constant": null,
       "atomic_mass": 154,
       "category": "technogenic",
       "lifetime": "long",
@@ -454,101 +749,279 @@
         {
           "energy": 123.0706,
           "intensity": 40.4,
-          "d_energy": 0.0009,
+          "d_energy": null,
           "d_intensity": 0.4,
-          "line_type": null,
+          "line_type": "gamma",
           "used": true
+        },
+        {
+          "energy": 188.22,
+          "intensity": 0.24,
+          "d_energy": null,
+          "d_intensity": 0.0024,
+          "line_type": "gamma",
+          "used": false
         },
         {
           "energy": 247.929,
           "intensity": 6.89,
-          "d_energy": 0.0007,
+          "d_energy": null,
           "d_intensity": 0.07,
-          "line_type": null,
+          "line_type": "gamma",
           "used": true
+        },
+        {
+          "energy": 401.26,
+          "intensity": 0.1885,
+          "d_energy": null,
+          "d_intensity": 0.0031,
+          "line_type": "gamma",
+          "used": false
+        },
+        {
+          "energy": 444.4924,
+          "intensity": 0.547,
+          "d_energy": null,
+          "d_intensity": 0.006,
+          "line_type": "gamma",
+          "used": false
+        },
+        {
+          "energy": 478.24,
+          "intensity": 0.225,
+          "d_energy": null,
+          "d_intensity": 0.0023,
+          "line_type": "gamma",
+          "used": false
+        },
+        {
+          "energy": 557.53,
+          "intensity": 0.2693,
+          "d_energy": null,
+          "d_intensity": 0.003,
+          "line_type": "gamma",
+          "used": false
+        },
+        {
+          "energy": 581.97,
+          "intensity": 0.893,
+          "d_energy": null,
+          "d_intensity": 0.009,
+          "line_type": "gamma",
+          "used": false
         },
         {
           "energy": 591.755,
           "intensity": 4.95,
-          "d_energy": 0.003,
+          "d_energy": null,
           "d_intensity": 0.05,
-          "line_type": null,
+          "line_type": "gamma",
           "used": true
+        },
+        {
+          "energy": 625.2556,
+          "intensity": 0.316,
+          "d_energy": null,
+          "d_intensity": 0.004,
+          "line_type": "gamma",
+          "used": false
+        },
+        {
+          "energy": 676.6,
+          "intensity": 0.1672,
+          "d_energy": null,
+          "d_intensity": 0.0018,
+          "line_type": "gamma",
+          "used": false
+        },
+        {
+          "energy": 692.4205,
+          "intensity": 1.777,
+          "d_energy": null,
+          "d_intensity": 0.018,
+          "line_type": "gamma",
+          "used": true
+        },
+        {
+          "energy": 715.76,
+          "intensity": 0.187,
+          "d_energy": null,
+          "d_intensity": 0.005,
+          "line_type": "gamma",
+          "used": false
         },
         {
           "energy": 723.3014,
           "intensity": 20.06,
-          "d_energy": 0.0022,
+          "d_energy": null,
           "d_intensity": 0.19,
-          "line_type": null,
+          "line_type": "gamma",
           "used": true
         },
         {
           "energy": 756.802,
           "intensity": 4.52,
-          "d_energy": 0.0023,
+          "d_energy": null,
           "d_intensity": 0.04,
-          "line_type": null,
+          "line_type": "gamma",
           "used": true
+        },
+        {
+          "energy": 815.51,
+          "intensity": 0.511,
+          "d_energy": null,
+          "d_intensity": 0.005,
+          "line_type": "gamma",
+          "used": false
+        },
+        {
+          "energy": 845.416,
+          "intensity": 0.568,
+          "d_energy": null,
+          "d_intensity": 0.011,
+          "line_type": "gamma",
+          "used": false
+        },
+        {
+          "energy": 850.67,
+          "intensity": 0.2428,
+          "d_energy": null,
+          "d_intensity": 0.0026,
+          "line_type": "gamma",
+          "used": false
         },
         {
           "energy": 873.1834,
           "intensity": 12.08,
-          "d_energy": 0.0023,
+          "d_energy": null,
           "d_intensity": 0.12,
-          "line_type": null,
+          "line_type": "gamma",
           "used": true
+        },
+        {
+          "energy": 892.775,
+          "intensity": 0.521,
+          "d_energy": null,
+          "d_intensity": 0.005,
+          "line_type": "gamma",
+          "used": false
+        },
+        {
+          "energy": 904.064,
+          "intensity": 0.889,
+          "d_energy": null,
+          "d_intensity": 0.009,
+          "line_type": "gamma",
+          "used": false
         },
         {
           "energy": 996.29,
           "intensity": 10.48,
-          "d_energy": 0.07,
+          "d_energy": null,
           "d_intensity": 0.1,
-          "line_type": null,
+          "line_type": "gamma",
           "used": true
         },
         {
           "energy": 1004.76,
           "intensity": 18.01,
-          "d_energy": 0.07,
+          "d_energy": null,
           "d_intensity": 0.18,
-          "line_type": null,
+          "line_type": "gamma",
           "used": true
         },
         {
+          "energy": 1118.27,
+          "intensity": 0.113,
+          "d_energy": null,
+          "d_intensity": 0.004,
+          "line_type": "gamma",
+          "used": false
+        },
+        {
+          "energy": 1128.552,
+          "intensity": 0.3,
+          "d_energy": null,
+          "d_intensity": 0.004,
+          "line_type": "gamma",
+          "used": false
+        },
+        {
+          "energy": 1140.702,
+          "intensity": 0.2372,
+          "d_energy": null,
+          "d_intensity": 0.0035,
+          "line_type": "gamma",
+          "used": false
+        },
+        {
+          "energy": 1241.34,
+          "intensity": 0.1226,
+          "d_energy": null,
+          "d_intensity": 0.0016,
+          "line_type": "gamma",
+          "used": false
+        },
+        {
+          "energy": 1246.121,
+          "intensity": 0.856,
+          "d_energy": null,
+          "d_intensity": 0.01,
+          "line_type": "gamma",
+          "used": false
+        },
+        {
           "energy": 1274.429,
-          "intensity": 34.8,
-          "d_energy": 0.004,
-          "d_intensity": 0.3,
-          "line_type": null,
+          "intensity": 34.83,
+          "d_energy": null,
+          "d_intensity": 0.34,
+          "line_type": "gamma",
+          "used": true
+        },
+        {
+          "energy": 1494.048,
+          "intensity": 0.698,
+          "d_energy": null,
+          "d_intensity": 0.008,
+          "line_type": "gamma",
+          "used": false
+        },
+        {
+          "energy": 1596.4804,
+          "intensity": 1.797,
+          "d_energy": null,
+          "d_intensity": 0.024,
+          "line_type": "gamma",
           "used": true
         }
-      ]
+      ],
+      "_source": "IAEA LiveChart ENSDF (decay_rads, rad_types=g)"
     },
     {
       "name": "K-40",
       "half_life_value": 1248000000.0,
       "half_life_unit": "year",
-      "gamma_constant": 0.763374,
+      "gamma_constant": null,
       "atomic_mass": 40,
       "category": "natural",
       "lifetime": "long",
       "lines": [
         {
-          "energy": 1460.822,
+          "energy": 1460.82,
           "intensity": 10.66,
-          "d_energy": 0.006,
-          "d_intensity": 0.18,
-          "line_type": null,
+          "d_energy": null,
+          "d_intensity": 0.13,
+          "line_type": "gamma",
           "used": true
         }
-      ]
+      ],
+      "_source": "IAEA LiveChart ENSDF (decay_rads, rad_types=g)"
     },
     {
       "name": "Mn-54",
-      "half_life_value": 312.05,
+      "half_life_value": 312.2,
       "half_life_unit": "day",
-      "gamma_constant": 4.588521,
+      "gamma_constant": null,
       "atomic_mass": 54,
       "category": "technogenic",
       "lifetime": "long",
@@ -556,593 +1029,983 @@
         {
           "energy": 834.848,
           "intensity": 99.976,
-          "d_energy": 0.003,
+          "d_energy": null,
           "d_intensity": 0.001,
-          "line_type": null,
+          "line_type": "gamma",
           "used": true
         }
-      ]
+      ],
+      "_source": "IAEA LiveChart ENSDF (decay_rads, rad_types=g)"
     },
     {
       "name": "Na-22",
       "half_life_value": 2.6018,
       "half_life_unit": "year",
-      "gamma_constant": 11.552679,
+      "gamma_constant": null,
       "atomic_mass": 22,
       "category": "natural",
       "lifetime": "long",
       "lines": [
         {
-          "energy": 511.003,
+          "energy": 511.0,
           "intensity": 179.91,
-          "d_energy": 0.0,
-          "d_intensity": 0.09,
-          "line_type": "An",
-          "used": false
+          "d_energy": null,
+          "d_intensity": null,
+          "line_type": "gamma",
+          "used": true
         },
         {
           "energy": 1274.537,
           "intensity": 99.94,
-          "d_energy": 0.007,
+          "d_energy": null,
           "d_intensity": 0.014,
-          "line_type": null,
+          "line_type": "gamma",
           "used": true
         }
-      ]
+      ],
+      "_source": "IAEA LiveChart ENSDF (decay_rads, rad_types=g)"
     },
     {
       "name": "Nb-94",
       "half_life_value": 20300.0,
       "half_life_unit": "year",
-      "gamma_constant": 8.7014,
+      "gamma_constant": null,
       "atomic_mass": 94,
       "category": "technogenic",
       "lifetime": "long",
       "lines": [
         {
           "energy": 702.65,
-          "intensity": 100.0,
-          "d_energy": 0.06,
-          "d_intensity": 50.0,
-          "line_type": null,
+          "intensity": 99.8,
+          "d_energy": null,
+          "d_intensity": 0.1,
+          "line_type": "gamma",
           "used": true
         },
         {
           "energy": 871.091,
-          "intensity": 100.0,
-          "d_energy": 0.018,
-          "d_intensity": 50.0,
-          "line_type": null,
+          "intensity": 99.8,
+          "d_energy": null,
+          "d_intensity": 0.1,
+          "line_type": "gamma",
           "used": true
         }
-      ]
+      ],
+      "_source": "IAEA LiveChart ENSDF (decay_rads, rad_types=g)"
     },
     {
       "name": "Ra-226",
       "half_life_value": 1600.0,
       "half_life_unit": "year",
-      "gamma_constant": 8.780581,
+      "gamma_constant": null,
       "atomic_mass": 226,
       "category": "natural",
       "lifetime": "long",
       "lines": [
         {
-          "energy": 186.211,
-          "intensity": 3.64,
-          "d_energy": 0.013,
+          "energy": 46.539,
+          "intensity": 4.25,
+          "d_energy": null,
           "d_intensity": 0.04,
-          "line_type": null,
+          "line_type": "gamma",
+          "used": true
+        },
+        {
+          "energy": 53.2256,
+          "intensity": 1.073529,
+          "d_energy": null,
+          "d_intensity": 0.010959942967004891,
+          "line_type": "gamma",
+          "used": true
+        },
+        {
+          "energy": 186.211,
+          "intensity": 3.565,
+          "d_energy": null,
+          "d_intensity": 0.029,
+          "line_type": "gamma",
           "used": true
         },
         {
           "energy": 241.995,
-          "intensity": 7.25,
-          "d_energy": 0.0023,
-          "d_intensity": 0.07,
-          "line_type": null,
+          "intensity": 7.26291,
+          "d_energy": null,
+          "d_intensity": 0.03792461824461783,
+          "line_type": "gamma",
           "used": true
         },
         {
-          "energy": 295.2228,
-          "intensity": 18.42,
-          "d_energy": 0.0018,
+          "energy": 258.86,
+          "intensity": 0.531311,
+          "d_energy": null,
+          "d_intensity": 0.00465461872337574,
+          "line_type": "gamma",
+          "used": false
+        },
+        {
+          "energy": 295.224,
+          "intensity": 18.47088,
+          "d_energy": null,
+          "d_intensity": 0.11249527437185973,
+          "line_type": "gamma",
+          "used": true
+        },
+        {
+          "energy": 351.932,
+          "intensity": 35.7917,
+          "d_energy": null,
+          "d_intensity": 0.2352736185805795,
+          "line_type": "gamma",
+          "used": true
+        },
+        {
+          "energy": 388.89,
+          "intensity": 0.386,
+          "d_energy": null,
+          "d_intensity": 0.005,
+          "line_type": "gamma",
+          "used": false
+        },
+        {
+          "energy": 487.11,
+          "intensity": 0.432684,
+          "d_energy": null,
+          "d_intensity": 0.00574611811921753,
+          "line_type": "gamma",
+          "used": false
+        },
+        {
+          "energy": 580.13,
+          "intensity": 0.3686,
+          "d_energy": null,
+          "d_intensity": 0.0056674940502836,
+          "line_type": "gamma",
+          "used": false
+        },
+        {
+          "energy": 609.321,
+          "intensity": 45.44,
+          "d_energy": null,
           "d_intensity": 0.19,
-          "line_type": null,
+          "line_type": "gamma",
           "used": true
         },
         {
-          "energy": 351.9321,
-          "intensity": 35.6,
-          "d_energy": 0.0018,
-          "d_intensity": 0.4,
-          "line_type": null,
+          "energy": 665.446,
+          "intensity": 1.54,
+          "d_energy": null,
+          "d_intensity": 0.011,
+          "line_type": "gamma",
           "used": true
         },
         {
-          "energy": 609.32,
-          "intensity": 45.49,
-          "d_energy": 0.005,
-          "d_intensity": 0.16,
-          "line_type": null,
-          "used": true
+          "energy": 703.1,
+          "intensity": 0.482,
+          "d_energy": null,
+          "d_intensity": 0.018,
+          "line_type": "gamma",
+          "used": false
         },
         {
-          "energy": 665.447,
-          "intensity": 1.531,
-          "d_energy": 0.009,
-          "d_intensity": 0.006,
-          "line_type": null,
-          "used": true
+          "energy": 719.86,
+          "intensity": 0.409,
+          "d_energy": null,
+          "d_intensity": 0.014,
+          "line_type": "gamma",
+          "used": false
         },
         {
           "energy": 768.36,
-          "intensity": 4.894,
-          "d_energy": 0.005,
-          "d_intensity": 0.011,
-          "line_type": null,
+          "intensity": 4.89,
+          "d_energy": null,
+          "d_intensity": 0.02,
+          "line_type": "gamma",
           "used": true
         },
         {
-          "energy": 806.18,
-          "intensity": 1.264,
-          "d_energy": 0.009,
-          "d_intensity": 0.005,
-          "line_type": null,
+          "energy": 785.96,
+          "intensity": 1.058985,
+          "d_energy": null,
+          "d_intensity": 0.07739172148233944,
+          "line_type": "gamma",
           "used": true
+        },
+        {
+          "energy": 806.179,
+          "intensity": 1.262,
+          "d_energy": null,
+          "d_intensity": 0.008,
+          "line_type": "gamma",
+          "used": true
+        },
+        {
+          "energy": 839.06,
+          "intensity": 0.580851,
+          "d_energy": null,
+          "d_intensity": 0.010731813336524261,
+          "line_type": "gamma",
+          "used": false
         },
         {
           "energy": 934.056,
-          "intensity": 3.107,
-          "d_energy": 0.006,
-          "d_intensity": 0.01,
-          "line_type": null,
+          "intensity": 3.143,
+          "d_energy": null,
+          "d_intensity": 0.019,
+          "line_type": "gamma",
           "used": true
+        },
+        {
+          "energy": 964.08,
+          "intensity": 0.373,
+          "d_energy": null,
+          "d_intensity": 0.018,
+          "line_type": "gamma",
+          "used": false
         },
         {
           "energy": 1120.294,
-          "intensity": 14.92,
-          "d_energy": 0.006,
-          "d_intensity": 0.03,
-          "line_type": null,
+          "intensity": 14.9,
+          "d_energy": null,
+          "d_intensity": 0.08,
+          "line_type": "gamma",
           "used": true
         },
         {
+          "energy": 1155.21,
+          "intensity": 1.634,
+          "d_energy": null,
+          "d_intensity": 0.01,
+          "line_type": "gamma",
+          "used": true
+        },
+        {
+          "energy": 1207.68,
+          "intensity": 0.454,
+          "d_energy": null,
+          "d_intensity": 0.018,
+          "line_type": "gamma",
+          "used": false
+        },
+        {
           "energy": 1238.122,
-          "intensity": 5.834,
-          "d_energy": 0.007,
-          "d_intensity": 0.015,
-          "line_type": null,
+          "intensity": 5.83,
+          "d_energy": null,
+          "d_intensity": 0.03,
+          "line_type": "gamma",
+          "used": true
+        },
+        {
+          "energy": 1280.976,
+          "intensity": 1.435,
+          "d_energy": null,
+          "d_intensity": 0.009,
+          "line_type": "gamma",
           "used": true
         },
         {
           "energy": 1377.669,
-          "intensity": 3.988,
-          "d_energy": 0.008,
-          "d_intensity": 0.011,
-          "line_type": null,
+          "intensity": 3.985,
+          "d_energy": null,
+          "d_intensity": 0.022,
+          "line_type": "gamma",
+          "used": true
+        },
+        {
+          "energy": 1385.31,
+          "intensity": 0.801,
+          "d_energy": null,
+          "d_intensity": 0.008,
+          "line_type": "gamma",
+          "used": false
+        },
+        {
+          "energy": 1401.515,
+          "intensity": 1.333,
+          "d_energy": null,
+          "d_intensity": 0.008,
+          "line_type": "gamma",
           "used": true
         },
         {
           "energy": 1407.988,
-          "intensity": 2.394,
-          "d_energy": 0.011,
-          "d_intensity": 0.007,
-          "line_type": null,
+          "intensity": 2.388,
+          "d_energy": null,
+          "d_intensity": 0.013,
+          "line_type": "gamma",
           "used": true
         },
         {
-          "energy": 1509.21,
-          "intensity": 2.13,
-          "d_energy": 0.01,
-          "d_intensity": 0.01,
-          "line_type": null,
+          "energy": 1509.211,
+          "intensity": 2.127,
+          "d_energy": null,
+          "d_intensity": 0.016,
+          "line_type": "gamma",
           "used": true
+        },
+        {
+          "energy": 1538.53,
+          "intensity": 0.436,
+          "d_energy": null,
+          "d_intensity": 0.023,
+          "line_type": "gamma",
+          "used": false
+        },
+        {
+          "energy": 1583.203,
+          "intensity": 0.708,
+          "d_energy": null,
+          "d_intensity": 0.007,
+          "line_type": "gamma",
+          "used": false
         },
         {
           "energy": 1661.274,
-          "intensity": 1.047,
-          "d_energy": 0.016,
-          "d_intensity": 0.006,
-          "line_type": null,
+          "intensity": 1.046,
+          "d_energy": null,
+          "d_intensity": 0.008,
+          "line_type": "gamma",
           "used": true
         },
         {
           "energy": 1729.595,
-          "intensity": 2.878,
-          "d_energy": 0.011,
-          "d_intensity": 0.008,
-          "line_type": null,
+          "intensity": 2.87,
+          "d_energy": null,
+          "d_intensity": 0.03,
+          "line_type": "gamma",
           "used": true
         },
         {
           "energy": 1764.491,
-          "intensity": 15.3,
-          "d_energy": 0.01,
+          "intensity": 15.29,
+          "d_energy": null,
+          "d_intensity": 0.08,
+          "line_type": "gamma",
+          "used": true
+        },
+        {
+          "energy": 1838.36,
+          "intensity": 0.35,
+          "d_energy": null,
+          "d_intensity": 0.014,
+          "line_type": "gamma",
+          "used": false
+        },
+        {
+          "energy": 1847.433,
+          "intensity": 2.027,
+          "d_energy": null,
+          "d_intensity": 0.016,
+          "line_type": "gamma",
+          "used": true
+        },
+        {
+          "energy": 2118.513,
+          "intensity": 1.156,
+          "d_energy": null,
+          "d_intensity": 0.01,
+          "line_type": "gamma",
+          "used": true
+        },
+        {
+          "energy": 2204.1,
+          "intensity": 4.92,
+          "d_energy": null,
           "d_intensity": 0.03,
-          "line_type": null,
+          "line_type": "gamma",
           "used": true
         },
         {
-          "energy": 1847.429,
-          "intensity": 2.025,
-          "d_energy": 0.013,
-          "d_intensity": 0.009,
-          "line_type": null,
-          "used": true
-        },
-        {
-          "energy": 2118.514,
-          "intensity": 1.16,
-          "d_energy": 0.019,
-          "d_intensity": 0.006,
-          "line_type": null,
-          "used": true
-        },
-        {
-          "energy": 2204.059,
-          "intensity": 4.924,
-          "d_energy": 0.022,
-          "d_intensity": 0.018,
-          "line_type": null,
-          "used": true
-        },
-        {
-          "energy": 2447.7,
-          "intensity": 1.548,
-          "d_energy": 0.03,
-          "d_intensity": 0.007,
-          "line_type": null,
+          "energy": 2447.69,
+          "intensity": 1.545,
+          "d_energy": null,
+          "d_intensity": 0.011,
+          "line_type": "gamma",
           "used": true
         }
-      ]
+      ],
+      "_source": "IAEA LiveChart ENSDF (decay_rads, rad_types=g); сумма по цепочке в вековом равновесии"
     },
     {
       "name": "Th-228",
-      "half_life_value": 1.9125,
+      "half_life_value": 1.9116,
       "half_life_unit": "year",
-      "gamma_constant": 6.811694,
+      "gamma_constant": null,
       "atomic_mass": 228,
       "category": "natural",
       "lifetime": "long",
       "lines": [
         {
+          "energy": 39.857,
+          "intensity": 1.06,
+          "d_energy": null,
+          "d_intensity": 0.09,
+          "line_type": "gamma",
+          "used": true
+        },
+        {
           "energy": 84.373,
-          "intensity": 1.19,
-          "d_energy": 0.003,
-          "d_intensity": 0.04,
-          "line_type": null,
-          "used": false
+          "intensity": 1.188,
+          "d_energy": null,
+          "d_intensity": 0.03895258738517892,
+          "line_type": "gamma",
+          "used": true
         },
         {
           "energy": 115.183,
-          "intensity": 0.596,
-          "d_energy": 0.005,
-          "d_intensity": 0.009,
-          "line_type": null,
+          "intensity": 0.596448,
+          "d_energy": null,
+          "d_intensity": 0.009213062900034928,
+          "line_type": "gamma",
+          "used": false
+        },
+        {
+          "energy": 131.613,
+          "intensity": 0.127116,
+          "d_energy": null,
+          "d_intensity": 0.004050995926929575,
+          "line_type": "gamma",
+          "used": false
+        },
+        {
+          "energy": 166.41,
+          "intensity": 0.100861,
+          "d_energy": null,
+          "d_intensity": 0.003219440156300471,
+          "line_type": "gamma",
+          "used": false
+        },
+        {
+          "energy": 215.983,
+          "intensity": 0.246866,
+          "d_energy": null,
+          "d_intensity": 0.007664068830588618,
+          "line_type": "gamma",
+          "used": false
+        },
+        {
+          "energy": 233.36,
+          "intensity": 0.111414,
+          "d_energy": null,
+          "d_intensity": 0.003594,
+          "line_type": "gamma",
           "used": false
         },
         {
           "energy": 238.632,
           "intensity": 43.6,
-          "d_energy": 0.002,
-          "d_intensity": 0.5,
-          "line_type": null,
+          "d_energy": null,
+          "d_intensity": 0.5307178534777213,
+          "line_type": "gamma",
           "used": true
         },
         {
           "energy": 240.986,
           "intensity": 4.1,
-          "d_energy": 0.006,
+          "d_energy": null,
           "d_intensity": 0.05,
-          "line_type": null,
+          "line_type": "gamma",
           "used": true
         },
         {
+          "energy": 252.61,
+          "intensity": 0.280332,
+          "d_energy": null,
+          "d_intensity": 0.007188,
+          "line_type": "gamma",
+          "used": false
+        },
+        {
           "energy": 277.371,
-          "intensity": 2.39,
-          "d_energy": 0.005,
-          "d_intensity": 0.11,
-          "line_type": null,
+          "intensity": 2.37204,
+          "d_energy": null,
+          "d_intensity": 0.10782,
+          "line_type": "gamma",
+          "used": true
+        },
+        {
+          "energy": 288.2,
+          "intensity": 0.337,
+          "d_energy": null,
+          "d_intensity": 0.003,
+          "line_type": "gamma",
           "used": false
         },
         {
           "energy": 300.087,
-          "intensity": 3.3,
-          "d_energy": 0.01,
-          "d_intensity": 0.04,
-          "line_type": null,
+          "intensity": 3.30052,
+          "d_energy": null,
+          "d_intensity": 0.04299242724015475,
+          "line_type": "gamma",
           "used": true
         },
         {
+          "energy": 328.03,
+          "intensity": 0.125,
+          "d_energy": null,
+          "d_intensity": 0.006,
+          "line_type": "gamma",
+          "used": false
+        },
+        {
+          "energy": 452.98,
+          "intensity": 0.363,
+          "d_energy": null,
+          "d_intensity": 0.003,
+          "line_type": "gamma",
+          "used": false
+        },
+        {
           "energy": 510.77,
-          "intensity": 8.17,
-          "d_energy": 0.1,
-          "d_intensity": 0.07,
-          "line_type": null,
+          "intensity": 8.12244,
+          "d_energy": null,
+          "d_intensity": 0.07188,
+          "line_type": "gamma",
+          "used": true
+        },
+        {
+          "energy": 549.73,
+          "intensity": 0.12,
+          "d_energy": null,
+          "d_intensity": 0.0034,
+          "line_type": "gamma",
           "used": false
         },
         {
           "energy": 583.187,
-          "intensity": 30.73,
-          "d_energy": 0.002,
-          "d_intensity": 0.11,
-          "line_type": null,
+          "intensity": 30.549,
+          "d_energy": null,
+          "d_intensity": 0.10782,
+          "line_type": "gamma",
           "used": true
         },
         {
           "energy": 727.33,
           "intensity": 6.67,
-          "d_energy": 0.009,
+          "d_energy": null,
           "d_intensity": 0.09,
-          "line_type": null,
+          "line_type": "gamma",
           "used": true
         },
         {
           "energy": 763.13,
-          "intensity": 0.647,
-          "d_energy": 0.08,
-          "d_intensity": 0.011,
-          "line_type": null,
+          "intensity": 0.643326,
+          "d_energy": null,
+          "d_intensity": 0.010782,
+          "line_type": "gamma",
           "used": false
         },
         {
           "energy": 785.37,
           "intensity": 1.102,
-          "d_energy": 0.08,
+          "d_energy": null,
           "d_intensity": 0.013,
-          "line_type": null,
-          "used": false
+          "line_type": "gamma",
+          "used": true
         },
         {
           "energy": 860.557,
-          "intensity": 4.52,
-          "d_energy": 0.004,
-          "d_intensity": 0.04,
-          "line_type": null,
+          "intensity": 4.4925,
+          "d_energy": null,
+          "d_intensity": 0.03594,
+          "line_type": "gamma",
           "used": true
+        },
+        {
+          "energy": 893.408,
+          "intensity": 0.378,
+          "d_energy": null,
+          "d_intensity": 0.019,
+          "line_type": "gamma",
+          "used": false
+        },
+        {
+          "energy": 952.12,
+          "intensity": 0.17,
+          "d_energy": null,
+          "d_intensity": 0.03,
+          "line_type": "gamma",
+          "used": false
         },
         {
           "energy": 1078.62,
           "intensity": 0.564,
-          "d_energy": 0.1,
+          "d_energy": null,
           "d_intensity": 0.019,
-          "line_type": null,
+          "line_type": "gamma",
+          "used": false
+        },
+        {
+          "energy": 1093.9,
+          "intensity": 0.154542,
+          "d_energy": null,
+          "d_intensity": 0.007188,
+          "line_type": "gamma",
+          "used": false
+        },
+        {
+          "energy": 1512.7,
+          "intensity": 0.29,
+          "d_energy": null,
+          "d_intensity": 0.04,
+          "line_type": "gamma",
           "used": false
         },
         {
           "energy": 1620.5,
           "intensity": 1.47,
-          "d_energy": 0.1,
+          "d_energy": null,
           "d_intensity": 0.03,
-          "line_type": null,
-          "used": false
+          "line_type": "gamma",
+          "used": true
         },
         {
           "energy": 2614.511,
-          "intensity": 36.0656,
-          "d_energy": 0.01,
-          "d_intensity": 0.0016,
-          "line_type": null,
+          "intensity": 35.851588,
+          "d_energy": null,
+          "d_intensity": 0.0014376,
+          "line_type": "gamma",
           "used": true
         }
-      ]
+      ],
+      "_source": "IAEA LiveChart ENSDF (decay_rads, rad_types=g); сумма по цепочке в вековом равновесии"
     },
     {
       "name": "Th-232",
-      "half_life_value": 14050000000.0,
+      "half_life_value": 14000000000.0,
       "half_life_unit": "year",
-      "gamma_constant": 11.352686,
+      "gamma_constant": null,
       "atomic_mass": 232,
       "category": "natural",
       "lifetime": "long",
       "lines": [
         {
+          "energy": 13.52,
+          "intensity": 1.6,
+          "d_energy": null,
+          "d_intensity": 0.00016,
+          "line_type": "gamma",
+          "used": true
+        },
+        {
+          "energy": 39.857,
+          "intensity": 1.06,
+          "d_energy": null,
+          "d_intensity": 0.09,
+          "line_type": "gamma",
+          "used": true
+        },
+        {
           "energy": 84.373,
-          "intensity": 1.22,
-          "d_energy": 0.003,
-          "d_intensity": 0.022,
-          "line_type": null,
-          "used": false
+          "intensity": 1.188,
+          "d_energy": null,
+          "d_intensity": 0.03895258738517892,
+          "line_type": "gamma",
+          "used": true
+        },
+        {
+          "energy": 99.509,
+          "intensity": 1.26,
+          "d_energy": null,
+          "d_intensity": 0.07,
+          "line_type": "gamma",
+          "used": true
         },
         {
           "energy": 129.065,
           "intensity": 2.42,
-          "d_energy": 0.001,
+          "d_energy": null,
           "d_intensity": 0.09,
-          "line_type": null,
+          "line_type": "gamma",
+          "used": true
+        },
+        {
+          "energy": 153.977,
+          "intensity": 0.722,
+          "d_energy": null,
+          "d_intensity": 0.021,
+          "line_type": "gamma",
           "used": false
         },
         {
           "energy": 209.253,
           "intensity": 3.89,
-          "d_energy": 0.006,
+          "d_energy": null,
           "d_intensity": 0.07,
-          "line_type": null,
+          "line_type": "gamma",
+          "used": true
+        },
+        {
+          "energy": 214.85,
+          "intensity": 0.789,
+          "d_energy": null,
+          "d_intensity": 0.11,
+          "line_type": "gamma",
           "used": false
         },
         {
           "energy": 238.632,
           "intensity": 43.6,
-          "d_energy": 0.002,
-          "d_intensity": 0.5,
-          "line_type": null,
+          "d_energy": null,
+          "d_intensity": 0.5307178534777213,
+          "line_type": "gamma",
+          "used": true
+        },
+        {
+          "energy": 240.986,
+          "intensity": 4.1,
+          "d_energy": null,
+          "d_intensity": 0.05,
+          "line_type": "gamma",
+          "used": true
+        },
+        {
+          "energy": 270.245,
+          "intensity": 3.46,
+          "d_energy": null,
+          "d_intensity": 0.06,
+          "line_type": "gamma",
           "used": true
         },
         {
           "energy": 277.371,
-          "intensity": 2.37,
-          "d_energy": 0.005,
-          "d_intensity": 0.11,
-          "line_type": null,
-          "used": false
+          "intensity": 2.37204,
+          "d_energy": null,
+          "d_intensity": 0.10782,
+          "line_type": "gamma",
+          "used": true
+        },
+        {
+          "energy": 300.087,
+          "intensity": 3.30052,
+          "d_energy": null,
+          "d_intensity": 0.04299242724015475,
+          "line_type": "gamma",
+          "used": true
         },
         {
           "energy": 328.0,
-          "intensity": 2.95,
-          "d_energy": 0.006,
+          "intensity": 3.075,
+          "d_energy": null,
           "d_intensity": 0.12,
-          "line_type": null,
-          "used": false
+          "line_type": "gamma",
+          "used": true
         },
         {
           "energy": 338.32,
           "intensity": 11.27,
-          "d_energy": 0.003,
+          "d_energy": null,
           "d_intensity": 0.19,
-          "line_type": null,
+          "line_type": "gamma",
           "used": true
         },
         {
           "energy": 409.462,
           "intensity": 1.92,
-          "d_energy": 0.006,
+          "d_energy": null,
           "d_intensity": 0.04,
-          "line_type": null,
-          "used": false
+          "line_type": "gamma",
+          "used": true
         },
         {
           "energy": 463.004,
           "intensity": 4.4,
-          "d_energy": 0.006,
+          "d_energy": null,
           "d_intensity": 0.07,
-          "line_type": null,
+          "line_type": "gamma",
           "used": true
         },
         {
           "energy": 510.77,
-          "intensity": 8.12,
-          "d_energy": 0.1,
-          "d_intensity": 0.11,
-          "line_type": null,
+          "intensity": 8.12244,
+          "d_energy": null,
+          "d_intensity": 0.07188,
+          "line_type": "gamma",
           "used": true
         },
         {
+          "energy": 562.5,
+          "intensity": 0.87,
+          "d_energy": null,
+          "d_intensity": 0.03,
+          "line_type": "gamma",
+          "used": false
+        },
+        {
           "energy": 583.187,
-          "intensity": 30.5,
-          "d_energy": 0.002,
-          "d_intensity": 0.3,
-          "line_type": null,
+          "intensity": 30.549,
+          "d_energy": null,
+          "d_intensity": 0.10782,
+          "line_type": "gamma",
+          "used": true
+        },
+        {
+          "energy": 674.75,
+          "intensity": 2.1,
+          "d_energy": null,
+          "d_intensity": 0.7,
+          "line_type": "gamma",
           "used": true
         },
         {
           "energy": 727.33,
           "intensity": 6.67,
-          "d_energy": 0.009,
+          "d_energy": null,
           "d_intensity": 0.09,
-          "line_type": null,
+          "line_type": "gamma",
           "used": true
         },
         {
           "energy": 755.315,
           "intensity": 1.0,
-          "d_energy": 0.004,
+          "d_energy": null,
           "d_intensity": 0.03,
-          "line_type": null,
+          "line_type": "gamma",
+          "used": true
+        },
+        {
+          "energy": 763.13,
+          "intensity": 0.643326,
+          "d_energy": null,
+          "d_intensity": 0.010782,
+          "line_type": "gamma",
           "used": false
         },
         {
           "energy": 772.291,
           "intensity": 1.49,
-          "d_energy": 0.005,
+          "d_energy": null,
           "d_intensity": 0.03,
-          "line_type": null,
-          "used": false
+          "line_type": "gamma",
+          "used": true
         },
         {
           "energy": 785.37,
           "intensity": 1.102,
-          "d_energy": 0.08,
+          "d_energy": null,
           "d_intensity": 0.013,
-          "line_type": null,
-          "used": false
+          "line_type": "gamma",
+          "used": true
         },
         {
           "energy": 794.947,
           "intensity": 4.25,
-          "d_energy": 0.005,
+          "d_energy": null,
           "d_intensity": 0.07,
-          "line_type": null,
-          "used": false
+          "line_type": "gamma",
+          "used": true
         },
         {
           "energy": 835.71,
           "intensity": 1.61,
-          "d_energy": 0.006,
+          "d_energy": null,
           "d_intensity": 0.06,
-          "line_type": null,
+          "line_type": "gamma",
+          "used": true
+        },
+        {
+          "energy": 840.377,
+          "intensity": 0.91,
+          "d_energy": null,
+          "d_intensity": 0.04,
+          "line_type": "gamma",
           "used": false
         },
         {
           "energy": 860.557,
-          "intensity": 4.49,
-          "d_energy": 0.004,
-          "d_intensity": 0.06,
-          "line_type": null,
+          "intensity": 4.4925,
+          "d_energy": null,
+          "d_intensity": 0.03594,
+          "line_type": "gamma",
+          "used": true
+        },
+        {
+          "energy": 904.2,
+          "intensity": 0.77,
+          "d_energy": null,
+          "d_intensity": 0.03,
+          "line_type": "gamma",
           "used": false
         },
         {
           "energy": 911.204,
           "intensity": 25.8,
-          "d_energy": 0.004,
+          "d_energy": null,
           "d_intensity": 0.4,
-          "line_type": null,
+          "line_type": "gamma",
           "used": true
         },
         {
           "energy": 964.766,
           "intensity": 4.99,
-          "d_energy": 0.01,
+          "d_energy": null,
           "d_intensity": 0.09,
-          "line_type": null,
-          "used": false
+          "line_type": "gamma",
+          "used": true
         },
         {
           "energy": 968.971,
           "intensity": 15.8,
-          "d_energy": 0.017,
+          "d_energy": null,
           "d_intensity": 0.3,
-          "line_type": null,
+          "line_type": "gamma",
           "used": true
+        },
+        {
+          "energy": 1459.138,
+          "intensity": 0.83,
+          "d_energy": null,
+          "d_intensity": 0.08,
+          "line_type": "gamma",
+          "used": false
+        },
+        {
+          "energy": 1495.91,
+          "intensity": 0.86,
+          "d_energy": null,
+          "d_intensity": 0.04,
+          "line_type": "gamma",
+          "used": false
         },
         {
           "energy": 1588.2,
           "intensity": 3.22,
-          "d_energy": 0.03,
+          "d_energy": null,
           "d_intensity": 0.08,
-          "line_type": null,
+          "line_type": "gamma",
           "used": true
         },
         {
           "energy": 1620.5,
           "intensity": 1.47,
-          "d_energy": 0.1,
+          "d_energy": null,
           "d_intensity": 0.03,
-          "line_type": null,
+          "line_type": "gamma",
           "used": true
         },
         {
           "energy": 1630.627,
           "intensity": 1.51,
-          "d_energy": 0.01,
+          "d_energy": null,
           "d_intensity": 0.04,
-          "line_type": null,
+          "line_type": "gamma",
           "used": true
         },
         {
           "energy": 2614.511,
-          "intensity": 35.9,
-          "d_energy": 0.01,
-          "d_intensity": 0.4,
-          "line_type": null,
+          "intensity": 35.851588,
+          "d_energy": null,
+          "d_intensity": 0.0014376,
+          "line_type": "gamma",
           "used": true
         }
-      ]
+      ],
+      "_source": "IAEA LiveChart ENSDF (decay_rads, rad_types=g); сумма по цепочке в вековом равновесии"
     },
     {
       "name": "Ti-44",
       "half_life_value": 59.1,
       "half_life_unit": "year",
-      "gamma_constant": 12.131358,
+      "gamma_constant": null,
       "atomic_mass": 44,
       "category": "technogenic",
       "lifetime": "long",
@@ -1150,90 +2013,125 @@
         {
           "energy": 67.8679,
           "intensity": 93.0,
-          "d_energy": 0.0014,
-          "d_intensity": 2.0,
-          "line_type": null,
+          "d_energy": null,
+          "d_intensity": 1.9,
+          "line_type": "gamma",
           "used": true
         },
         {
           "energy": 78.3234,
-          "intensity": 96.4,
-          "d_energy": 0.0014,
+          "intensity": 96.8,
+          "d_energy": null,
           "d_intensity": 1.7,
-          "line_type": null,
+          "line_type": "gamma",
           "used": true
         },
         {
-          "energy": 511.003,
-          "intensity": 188.54,
-          "d_energy": 0.0,
-          "d_intensity": 0.05,
-          "line_type": "An",
+          "energy": 511.0,
+          "intensity": 188.556,
+          "d_energy": null,
+          "d_intensity": null,
+          "line_type": "gamma",
+          "used": true
+        },
+        {
+          "energy": 1157.022,
+          "intensity": 99.8867,
+          "d_energy": null,
+          "d_intensity": 0.003,
+          "line_type": "gamma",
+          "used": true
+        },
+        {
+          "energy": 1499.449,
+          "intensity": 0.909,
+          "d_energy": null,
+          "d_intensity": 0.015,
+          "line_type": "gamma",
           "used": false
         },
         {
-          "energy": 1157.02,
-          "intensity": 99.9,
-          "d_energy": 0.015,
-          "d_intensity": 0.4,
-          "line_type": null,
-          "used": true
+          "energy": 2656.48,
+          "intensity": 0.1119,
+          "d_energy": null,
+          "d_intensity": 0.003,
+          "line_type": "gamma",
+          "used": false
         }
-      ]
+      ],
+      "_source": "IAEA LiveChart ENSDF (decay_rads, rad_types=g); сумма по цепочке в вековом равновесии"
     },
     {
       "name": "Y-88",
-      "half_life_value": 106.627,
+      "half_life_value": 106.626,
       "half_life_unit": "day",
-      "gamma_constant": 13.094791,
+      "gamma_constant": null,
       "atomic_mass": 88,
       "category": "technogenic",
       "lifetime": "long",
       "lines": [
         {
+          "energy": 511.0,
+          "intensity": 0.42,
+          "d_energy": null,
+          "d_intensity": null,
+          "line_type": "gamma",
+          "used": false
+        },
+        {
           "energy": 898.042,
-          "intensity": 93.7,
-          "d_energy": 0.003,
-          "d_intensity": 0.3,
-          "line_type": null,
+          "intensity": 93.68256,
+          "d_energy": null,
+          "d_intensity": 0.3049651862098361,
+          "line_type": "gamma",
           "used": true
         },
         {
           "energy": 1836.063,
-          "intensity": 99.2,
-          "d_energy": 0.012,
-          "d_intensity": 0.3,
-          "line_type": null,
+          "intensity": 99.24,
+          "d_energy": null,
+          "d_intensity": 0.3058385168679707,
+          "line_type": "gamma",
           "used": true
+        },
+        {
+          "energy": 2734.0,
+          "intensity": 0.714528,
+          "d_energy": null,
+          "d_intensity": 0.06946982827098394,
+          "line_type": "gamma",
+          "used": false
         }
-      ]
+      ],
+      "_source": "IAEA LiveChart ENSDF (decay_rads, rad_types=g)"
     },
     {
       "name": "Zn-65",
       "half_life_value": 243.93,
       "half_life_unit": "day",
-      "gamma_constant": 2.9558,
+      "gamma_constant": null,
       "atomic_mass": 65,
       "category": "technogenic",
       "lifetime": "long",
       "lines": [
         {
-          "energy": 511.003,
-          "intensity": 2.842,
-          "d_energy": 0.0,
-          "d_intensity": 0.007,
-          "line_type": "An",
-          "used": false
+          "energy": 511.0,
+          "intensity": 2.9,
+          "d_energy": null,
+          "d_intensity": null,
+          "line_type": "gamma",
+          "used": true
         },
         {
           "energy": 1115.539,
-          "intensity": 50.04,
-          "d_energy": 0.002,
-          "d_intensity": 0.1,
-          "line_type": null,
+          "intensity": 50.12,
+          "d_energy": null,
+          "d_intensity": 0.07,
+          "line_type": "gamma",
           "used": true
         }
-      ]
+      ],
+      "_source": "IAEA LiveChart ENSDF (decay_rads, rad_types=g)"
     },
     {
       "name": "F-18",
@@ -2866,41 +3764,41 @@
         },
         {
           "energy": 87.674,
-          "intensity": 0.7109591202907636,
+          "intensity": 0.7138307294524858,
           "d_energy": null,
-          "d_intensity": 0.018223046000485084,
+          "d_intensity": 0.0182696684166313,
           "line_type": null,
           "used": true
         },
         {
           "energy": 90.886,
-          "intensity": 1.1556552670526066,
+          "intensity": 1.1603230322699705,
           "d_energy": null,
-          "d_intensity": 0.029246687204694727,
+          "d_intensity": 0.029320395466282602,
           "line_type": null,
           "used": true
         },
         {
           "energy": 102.818,
-          "intensity": 0.40749046265335387,
+          "intensity": 0.40913634258157144,
           "d_energy": null,
-          "d_intensity": 0.011817822331897652,
+          "d_intensity": 0.011851889719079854,
           "line_type": null,
           "used": true
         },
         {
           "energy": 104.107,
-          "intensity": 0.5431847867169207,
+          "intensity": 0.5453787446612347,
           "d_energy": null,
-          "d_intensity": 0.015620843410139314,
+          "d_intensity": 0.01566556633627093,
           "line_type": null,
           "used": true
         },
         {
           "energy": 105.738,
-          "intensity": 0.13569432406356685,
+          "intensity": 0.1362424020796633,
           "d_energy": null,
-          "d_intensity": 0.004431486455398358,
+          "d_intensity": 0.004445344866454555,
           "line_type": null,
           "used": true
         },
@@ -3337,7 +4235,7 @@
     },
     {
       "name": "Th-234",
-      "half_life_value": 24.1,
+      "half_life_value": 24.157,
       "half_life_unit": "day",
       "gamma_constant": null,
       "atomic_mass": 234,
@@ -3353,26 +4251,26 @@
           "used": true
         },
         {
-          "energy": 63.29,
-          "intensity": 3.665,
+          "energy": 63.282,
+          "intensity": 3.7,
           "d_energy": null,
-          "d_intensity": 0.3885759127892515,
+          "d_intensity": 0.4,
           "line_type": null,
           "used": true
         },
         {
-          "energy": 92.38,
+          "energy": 92.367,
           "intensity": 2.13,
           "d_energy": null,
-          "d_intensity": 0.20282051178320204,
+          "d_intensity": 0.2,
           "line_type": null,
           "used": true
         },
         {
-          "energy": 92.8,
+          "energy": 92.792,
           "intensity": 2.1,
           "d_energy": null,
-          "d_intensity": 0.20080836635957178,
+          "d_intensity": 0.2,
           "line_type": null,
           "used": true
         },
@@ -3380,7 +4278,7 @@
           "energy": 112.81,
           "intensity": 0.21,
           "d_energy": null,
-          "d_intensity": 0.022521989254948152,
+          "d_intensity": 0.023,
           "line_type": null,
           "used": true
         }
@@ -3770,9 +4668,9 @@
       "lines": [
         {
           "energy": 15.784,
-          "intensity": 7.3226196218728,
+          "intensity": 7.18217920541408,
           "d_energy": null,
-          "d_intensity": 0.9589568838248274,
+          "d_intensity": 0.9430979676897752,
           "line_type": null,
           "used": true
         }
@@ -4174,7 +5072,7 @@
       "lines": [
         {
           "energy": 17.604,
-          "intensity": 9.04319824145732,
+          "intensity": 8.923210736734637,
           "d_energy": null,
           "d_intensity": null,
           "line_type": null,
@@ -4694,7 +5592,7 @@
       "lines": [
         {
           "energy": 16.228,
-          "intensity": 48.4695682943852,
+          "intensity": 48.5006885277452,
           "d_energy": null,
           "d_intensity": null,
           "line_type": null,
@@ -4758,7 +5656,7 @@
         },
         {
           "energy": 92.282,
-          "intensity": 1.397406408405659,
+          "intensity": 1.413448521411566,
           "d_energy": null,
           "d_intensity": null,
           "line_type": null,
@@ -4774,7 +5672,7 @@
         },
         {
           "energy": 95.865,
-          "intensity": 2.2488033608073046,
+          "intensity": 2.2746194422458417,
           "d_energy": null,
           "d_intensity": null,
           "line_type": null,
@@ -4782,7 +5680,7 @@
         },
         {
           "energy": 108.373,
-          "intensity": 0.8060329288178023,
+          "intensity": 0.8152861219138108,
           "d_energy": null,
           "d_intensity": null,
           "line_type": null,
@@ -4790,7 +5688,7 @@
         },
         {
           "energy": 109.74,
-          "intensity": 1.0792780916870373,
+          "intensity": 1.0916681172425926,
           "d_energy": null,
           "d_intensity": null,
           "line_type": null,
@@ -4798,7 +5696,7 @@
         },
         {
           "energy": 111.482,
-          "intensity": 0.273245162869235,
+          "intensity": 0.2763819953287819,
           "d_energy": null,
           "d_intensity": null,
           "line_type": null,
@@ -7706,7 +8604,7 @@
       "lines": [
         {
           "energy": 2.892,
-          "intensity": 4.170564389751258,
+          "intensity": 4.1705935199432576,
           "d_energy": null,
           "d_intensity": null,
           "line_type": null,

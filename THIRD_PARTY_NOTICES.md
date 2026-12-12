@@ -4,6 +4,10 @@ The Windows release build of Waterfall Viewer bundles the third-party components
 
 Сборка для Windows включает перечисленные ниже сторонние компоненты; каждый распространяется по своей лицензии.
 
+## Nuclear decay data / Ядерные данные
+
+Gamma-line energies, emission probabilities and half-lives in `awf/data/nuclides.json` come from the Evaluated Nuclear Structure Data File (ENSDF), retrieved through the IAEA LiveChart of Nuclides, IAEA Nuclear Data Section: https://www-nds.iaea.org/
+
 ## Qt for Python (PySide6, shiboken6) and Qt 6 libraries — LGPL-3.0
 
 Qt is used under LGPL-3.0, linked dynamically: the Qt DLLs are separate files in `_internal/PySide6/` and can be replaced by the user.
