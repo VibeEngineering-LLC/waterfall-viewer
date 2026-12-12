@@ -1,5 +1,9 @@
 # Waterfall Viewer
 
+> **Unofficial project.** Not affiliated with, endorsed, sponsored or approved by the manufacturers or rights holders of the products and formats mentioned here (AtomSpectra, RadiaCode). Their names are used only to identify compatibility.
+>
+> **Неофициальный проект.** Не связан с производителями и правообладателями упомянутых продуктов и форматов (AtomSpectra, RadiaCode), не одобрен и не спонсирован ими. Названия используются только для указания совместимости.
+
 Просмотрщик и анализатор **waterfall-спектрограмм** гамма-спектрометра: длительная запись
 (суточный лог, десятки тысяч спектров) разворачивается в 3D-поверхность и 2D-карту
 **Время × Энергия**, где короткий всплеск активности или дрейф фона виден сразу — без перебора
