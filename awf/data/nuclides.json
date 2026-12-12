@@ -6,7 +6,7 @@
     "note": "Линии и периоды полураспада из ENSDF; used=I>=1% для части нуклидов",
     "categorized": true,
     "nuclide_count": 83,
-    "line_count": 981
+    "line_count": 980
   },
   "nuclides": [
     {
@@ -169,14 +169,6 @@
           "d_intensity": 0.002,
           "line_type": "gamma",
           "used": false
-        },
-        {
-          "energy": 1460.0,
-          "intensity": 1.61,
-          "d_energy": null,
-          "d_intensity": 0.06,
-          "line_type": "gamma",
-          "used": true
         },
         {
           "energy": 1770.228,
@@ -647,14 +639,6 @@
           "used": false
         },
         {
-          "energy": 1084.0,
-          "intensity": 0.245,
-          "d_energy": null,
-          "d_intensity": 0.008,
-          "line_type": "gamma",
-          "used": false
-        },
-        {
           "energy": 1085.837,
           "intensity": 10.11,
           "d_energy": null,
@@ -697,6 +681,14 @@
         {
           "energy": 1249.94,
           "intensity": 0.187,
+          "d_energy": null,
+          "d_intensity": 0.003,
+          "line_type": "gamma",
+          "used": false
+        },
+        {
+          "energy": 1292.78,
+          "intensity": 0.101,
           "d_energy": null,
           "d_intensity": 0.003,
           "line_type": "gamma",

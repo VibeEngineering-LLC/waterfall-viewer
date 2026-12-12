@@ -35,9 +35,9 @@ def _tl208_factor() -> float:
     raise SystemExit("Tl-208: альфа-ветвь Bi-212 не найдена")
 
 def _xray_energies(member: str) -> set:
-    """Рентгеновские строки ENSDF: нет уровня перехода (аннигиляция 511 кэВ остаётся)."""
+    """Строки ENSDF без уровня перехода: рентген и неразмещённые гамма (511 кэВ остаётся)."""
     return {float(r["energy"]) for r in _read_csv_rows(member)
-            if not r["start_level_energy"].strip() and float(r["energy"]) < 200}
+            if not r["start_level_energy"].strip() and abs(float(r["energy"]) - 511.0) > 0.5}
 
 def _build_chain(name: str, categories: dict) -> dict:
     members = CHAINS.get(name, [name])
