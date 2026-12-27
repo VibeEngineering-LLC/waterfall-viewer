@@ -24,10 +24,13 @@ class RangeThread(QtCore.QThread):
 
     def run(self) -> None:
         try:
-            sg = load_aswf7_range(self._overview, self._lo, self._hi)
-            self.loaded.emit(sg)
+            sg = load_aswf7_range(self._overview, self._lo, self._hi,
+                                  cancelled=self.isInterruptionRequested)
+            if not self.isInterruptionRequested():
+                self.loaded.emit(sg)
         except Exception as exc:
-            self.failed.emit(f"{type(exc).__name__}: {exc}")
+            if not self.isInterruptionRequested():
+                self.failed.emit(f"{type(exc).__name__}: {exc}")
 
 
 class OverviewController(QtCore.QObject):
@@ -139,22 +142,37 @@ class OverviewController(QtCore.QObject):
         self.overview.calibration = self._win._sg.calibration
         self._win.statusBar().showMessage(tr("Дочитываю участок в полном разрешении…"))
         t = RangeThread(self.overview, lo, hi, parent=self)
-        t.loaded.connect(lambda sg, ov=self.overview: self._on_range_loaded(sg, ov))
+        t.loaded.connect(self._on_range_loaded)
         t.failed.connect(self._on_range_failed)
         t.finished.connect(self._on_thread_finished)
+        t.finished.connect(t.deleteLater)
         self._thread = t
         t.start()
 
-    def _on_thread_finished(self) -> None:
-        self._thread = None
+    def shutdown(self) -> None:
+        self._timer.stop()
+        self.overview = None
+        worker, self._thread = self._thread, None
+        if worker is not None:
+            worker.requestInterruption()
+            worker.wait()
 
-    def _on_range_loaded(self, sg, ov) -> None:
-        if ov is not self.overview:
+    @QtCore.Slot()
+    def _on_thread_finished(self) -> None:
+        if self.sender() is self._thread:
+            self._thread = None
+
+    @QtCore.Slot(object)
+    def _on_range_loaded(self, sg) -> None:
+        if self._thread is None or self.sender() is not self._thread or self._thread._overview is not self.overview:
             return
         self._pending = sg
         self._win._on_loaded(sg, quiet=True)
 
+    @QtCore.Slot(str)
     def _on_range_failed(self, message: str) -> None:
+        if self._thread is None or self.sender() is not self._thread or self._thread._overview is not self.overview:
+            return
         self._win.statusBar().showMessage(tr("Не удалось дочитать участок: ") + message)
 
     # --- возврат к обзору ---

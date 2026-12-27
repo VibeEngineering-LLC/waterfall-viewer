@@ -153,6 +153,76 @@ def test_preview_cancel_and_switch(tmp_path, monkeypatch):
         win.close()
 
 
+@pytest.mark.parametrize("durations, expected", [
+    ([1, 1, 1], [0, 1, 2]),
+    ([1, 2, 4], [0, 1, 3]),
+])
+@pytest.mark.parametrize("major", [7, 8])
+def test_consecutive_unknown_times(tmp_path, major, durations, expected):
+    path = tmp_path / "times.aswf"
+    with AswfWriter(path, 16, major=major, calibration=[0., 2.]) as w:
+        for i, d in enumerate(durations):
+            w.write([i] * 16, duration_us=d * 1_000_000,
+                    **({"end_ticks": 101 * 10_000_000} if i == 0 else {}))
+    assert io.load_aswf7(path).time_offsets_s.tolist() == expected
+
+
+def test_missing_times_across_grids(tmp_path):
+    from awf._vendor.aswf import Grid
+    path = tmp_path / "times-grids.aswf"
+    with AswfWriter(path, 16, major=8, grids={1: Grid(8, (0., 2.))}) as writer:
+        for i, grid in enumerate([0, 1, 0, 1, 0]):
+            writer.write([1] * (8 if grid else 16), duration_us=(i + 1) * 1_000_000,
+                         grid=grid, **({"end_ticks": 101 * 10_000_000} if i == 0 else {}))
+    assert io.load_aswf7(path).time_offsets_s.tolist() == [0, 3, 10]
+
+
+def test_cancel_grid_load_and_close_range(tmp_path, monkeypatch):
+    from awf.ui import overview_zoom as zoom
+    from types import SimpleNamespace
+
+    app = QtWidgets.QApplication.instance() or QtWidgets.QApplication([])
+    monkeypatch.setattr(mw, "SETTINGS_APP", "WaterfallGridCancelTest")
+    started, stopped = Event(), Event()
+
+    def blocked(*args, cancelled):
+        started.set()
+        for _ in range(500):
+            if cancelled():
+                stopped.set()
+                raise InterruptedError
+            QtCore.QThread.msleep(5)
+        raise RuntimeError("timeout")
+
+    def digest(path, cancelled=None):
+        return blocked(cancelled=cancelled)
+
+    path = recording(tmp_path / "select.aswf", n=4)
+    monkeypatch.setattr(io, "_fingerprint", digest)
+    monkeypatch.setattr(zoom, "load_aswf7_range", blocked)
+    win = mw.MainWindow()
+    try:
+        win.open_file(str(path), grid_key=(16, (0., 2.)))
+        assert started.wait(3) and not win._cancel_button.isHidden()
+        assert win._preview is None
+        win._cancel_button.click()
+        assert stopped.wait(3) and win._cancel_button.isHidden()
+        started.clear()
+        stopped.clear()
+        ctl = win._overview_ctl
+        ctl.overview = win._sg = SimpleNamespace(calibration=None)
+        ctl._start(0, 1)
+        assert started.wait(3)
+        worker = ctl._thread
+        win.close()
+        assert stopped.is_set() and not worker.isRunning()
+        app.processEvents()
+        QtCore.QCoreApplication.sendPostedEvents(None, QtCore.QEvent.DeferredDelete)
+        assert not ctl.findChildren(zoom.RangeThread)
+    finally:
+        win.close()
+
+
 def test_unfinished_v8_report(tmp_path):
     path = recording(tmp_path / "short.aswf", append=True, n=12)
     path.write_bytes(path.read_bytes()[:-1])

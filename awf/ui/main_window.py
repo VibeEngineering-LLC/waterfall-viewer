@@ -257,6 +257,10 @@ class MainWindow(QtWidgets.QMainWindow):
         sb = self.statusBar()
         sb.setMinimumHeight(28)
         f = sb.font(); f.setPointSize(max(10, f.pointSize() + 1)); sb.setFont(f)
+        self._cancel_button = QtWidgets.QPushButton(tr("Отменить загрузку"), self)
+        self._cancel_button.hide()
+        self._cancel_button.clicked.connect(self._cancel_load)
+        self.statusBar().addPermanentWidget(self._cancel_button)
         self._overview_ctl = OverviewController(self)   # обзор длинного v7 и дочитка приближённого участка
         sb.showMessage(tr("Готов. Файл → Открыть… (Ctrl+O)"))
 
@@ -303,6 +307,7 @@ class MainWindow(QtWidgets.QMainWindow):
     def closeEvent(self, event) -> None:
         """Задача #40: сохранить геометрию и раскладку доков/тулбара при закрытии окна."""
         self._cancel_load()
+        self._overview_ctl.shutdown()
         for worker in self.findChildren(LoaderThread):
             worker.wait()
         self._settings.setValue("geometry", self.saveGeometry())
@@ -1343,6 +1348,8 @@ class MainWindow(QtWidgets.QMainWindow):
         self._cancel_load()
         self.statusBar().showMessage(f"{tr('Загрузка')}: {path} …")
         worker = self._loader = LoaderThread(path, max_slices=max_slices, parent=self, grid_key=grid_key)
+        self._cancel_button.setText(tr("Отменить загрузку"))
+        self._cancel_button.show()
         worker.preview.connect(self._show_preview)
         worker.loaded.connect(self._load_done)
         worker.failed.connect(self._load_error)
@@ -1359,6 +1366,7 @@ class MainWindow(QtWidgets.QMainWindow):
         self._hide_preview()
 
     def _hide_preview(self):
+        self._cancel_button.hide()
         if self._preview is not None:
             self._preview.hide()
             self._preview.deleteLater()

@@ -493,7 +493,7 @@ def load_aswf7(path: str | Path, *, max_slices: int | None = None, overview: boo
             if ends[i] is not None:
                 last = ends[i]
             elif last is not None:
-                ends[i] = last + gaps[i] + real_time_s[i]
+                last = ends[i] = last + gaps[i] + real_time_s[i]
         # Обратное заполнение (в начале)
         nxt = None
         for i in range(n - 1, -1, -1):
@@ -602,7 +602,7 @@ def load_aswf7(path: str | Path, *, max_slices: int | None = None, overview: boo
     return sg
 
 
-def load_aswf7_range(overview, lo: int, hi: int) -> Spectrogram:
+def load_aswf7_range(overview, lo: int, hi: int, *, cancelled=None) -> Spectrogram:
     """Дочитать строки обзора [lo, hi) в полном разрешении из файла-источника."""
     idx = getattr(overview, "row_index", None)
     if idx is None:
@@ -615,14 +615,16 @@ def load_aswf7_range(overview, lo: int, hi: int) -> Spectrogram:
     if (b - a) * ch > OVERVIEW_CELLS:
         raise ValueError("Участок длиннее предела полного разрешения, приблизьте сильнее")
     path = Path(overview.source_path)
-    if not path.exists() or _fingerprint(path) != overview.source_fingerprint:
+    if not path.exists() or _fingerprint(path, cancelled) != overview.source_fingerprint:
         raise ValueError("Файл-источник изменён или удалён после открытия, откройте его заново.")
     phys = idx["phys"][a:b]
     wanted = set(phys.tolist())
     out = np.zeros((b - a, ch), dtype=np.uint32)
     j = 0
-    with _open(path, []) as reader:
+    with _open(path, [], cancelled=cancelled) as reader:
         for row in reader.iter_slice(int(phys[0]), int(phys[-1]) + 1):
+            if cancelled and cancelled():
+                raise InterruptedError
             if row.index not in wanted:
                 continue
             arr = np.frombuffer(array.array("I", row.counts), dtype=np.uint32)
