@@ -6,6 +6,7 @@ from awf.ui.zscale import (apply_z_scale, DEFAULT_GAIN, DEFAULT_GAMMA, DEFAULT_C
                            smooth_by_mode, is_sparse_counts)
 from awf.ui.colormaps import get_colormap
 from awf.ui.i18n import tr                 # Задача #169: локализация панелей
+from awf.ui.long_view import LongView, dense_burst, no_data_blocks   # длинная запись на карте
 from awf.ui.timefmt import clock_label, date_label, parse_t0   # Задача #UI-243: время на шкалах
 from awf.analysis.peakmap import DEFAULT_WINDOWS
 from awf.model.dose import dose_rate_series  # Задача #104: мощность дозы (RadiaCode)
@@ -193,9 +194,12 @@ class HeatmapPanel(QtWidgets.QWidget):
         self._temp_curve_item.setZValue(30)
         self._plot.addItem(self._temp_curve_item)
         self._temp_curve_item.setVisible(False)
+        self._burst = False          # «Всплески»: пиксель — наибольшая скорость строки, а не средняя
+        self._long = LongView(self)  # кадр под экран, дорожка счёта, метки всплесков
 
     def retranslate(self) -> None:
         """Задача #169: подписи осей 2D-карты на текущем языке."""
+        self._long.retranslate()
         self._plot.setLabel("bottom", tr("Канал (энергия)"))
         self._apply_time_label()   # Задача #UI-243: подпись зависит ещё и от режима времени
 

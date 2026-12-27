@@ -1,5 +1,6 @@
 from __future__ import annotations
 import sys
+from threading import Event
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 import numpy as np
@@ -7,6 +8,7 @@ from PySide6 import QtCore, QtGui, QtWidgets
 from awf.io.n42_loader import load_n42
 from awf.io.rcspg_loader import load_rcspg
 from awf.io.aswf_loader import load_aswf
+from awf.io.aswf7_io import is_aswf7, load_aswf7
 from awf.io.asspg_loader import load_asspg, looks_like_asspg
 from awf.io.nuclide_lib import default_library
 from awf.ui.view3d import Waterfall3DView, SectionControls
@@ -35,19 +37,24 @@ from awf.ui.cyclebutton import CycleButton   # Задача #74: переклю�
 from awf.ui.style import APP_QSS
 from awf.ui import i18n          # Задача #106: переключение языка интерфейса RU↔EN
 from awf.ui.help_dialogs import show_help, show_about, check_for_updates   # Задача #182/#202
+from awf.ui.overview_zoom import OverviewController   # автосжатие по масштабу для длинных ASWF v7
 from awf.ui.i18n import tr       # короткий доступ к переводу: tr("Файл") -> "File" / "Файл"
 # Задача #40: организация/приложение для QSettings (запоминание расположения окон между
 # запусками). На Windows пишется в реестр HKCU\Software\<ORG>\<APP>.
 SETTINGS_ORG = "VibeEngineering-LLC"
 SETTINGS_APP = "AtomSpectraWaterfallViewer"
 
-def load_spectrogram(path: str, *, max_slices: int | None = None):
+def load_spectrogram(path: str, *, max_slices: int | None = None, progress=None, preview=None, cancelled=None, grid_key=None):
     """Диспетчер загрузчиков по расширению: .aswf -> AtomSpectra, .rcspg -> RadiaCode,
     .txt -> текстовая спектрограмма мобильной AtomSpectra (Задача #DATA-7, распознаётся по
-    сигнатуре 'FORMAT:' внутри файла, а не по расширению), иначе -> N42/XML."""
+    сигнатуре 'FORMAT:' внутри файла, а не по расширению), иначе -> N42/XML.
+    progress(done, total) — процент чтения длинного ASWF v7/v8 (вызывается из потока загрузки)."""
     suffix = Path(path).suffix.lower()
     if suffix == ".aswf":
-        return load_aswf(path, max_slices=max_slices)
+        if is_aswf7(path):   # ASW7/ASW8: длинный файл читается сжатым по времени обзором
+            return load_aswf7(path, max_slices=max_slices, progress=progress,
+                              preview=preview, cancelled=cancelled, grid_key=grid_key)
+        return load_aswf(path, max_slices=max_slices)   # прежний ASWF v3–v6
     if suffix == ".rcspg":
         return load_rcspg(path, max_slices=max_slices)
     if suffix == ".txt" and looks_like_asspg(path):
@@ -56,17 +63,31 @@ def load_spectrogram(path: str, *, max_slices: int | None = None):
 
 class LoaderThread(QtCore.QThread):
     """Фоновая загрузка спектрограммы, чтобы не блокировать UI. Результат/ошибка — через сигналы."""
+    preview = QtCore.Signal(object, object, bool)
     loaded = QtCore.Signal(object)   # несёт Spectrogram
     failed = QtCore.Signal(str)      # текст ошибки
+    progress = QtCore.Signal(int, int)   # прочитано строк, всего строк
 
-    def __init__(self, path: str, max_slices: int | None = None, parent=None):
+    def __init__(self, path: str, max_slices: int | None = None, parent=None, grid_key=None):
         super().__init__(parent)
         self._path = path
         self._max_slices = max_slices
+        self.grid_key = grid_key
+        self.preview_ready = Event()
+
+    def _send_preview(self, image, extent, whole):
+        self.preview.emit(image, extent, whole)
+        # Пока Qt создаёт первую карту, не занимать GIL декодированием.
+        # Ограничение страхует от закрытия окна и отсутствия подписчика.
+        if not self.preview_ready.is_set():
+            self.preview_ready.wait(0.15)
+            self.preview_ready.set()
 
     def run(self) -> None:
         try:
-            sg = load_spectrogram(self._path, max_slices=self._max_slices)
+            sg = load_spectrogram(self._path, max_slices=self._max_slices, progress=self.progress.emit,
+                                   preview=self._send_preview, cancelled=self.isInterruptionRequested,
+                                   grid_key=self.grid_key)
             self.loaded.emit(sg)
         except Exception as exc:  # любую ошибку отдать в UI-поток, не падать
             self.failed.emit(f"{type(exc).__name__}: {exc}")
@@ -92,6 +113,8 @@ class MainWindow(QtWidgets.QMainWindow):
             _app.setStyleSheet(APP_QSS)
         self.setStyleSheet(APP_QSS)    # серая градиентная схема оформления (Замечание IV-R1)
         self._sg = None
+        self._sg_full = None
+        self._preview = None
         self._loader = None            # ссылка на текущий поток (чтобы не был собран GC)
         # Задача #96: фон и вычитание. _bg_cps — поканальная скорость фона (cps), выровненная по
         # энергии текущего файла; _bg_subtract/_bg_overlay — состояние пунктов меню «Анализ».
@@ -234,6 +257,7 @@ class MainWindow(QtWidgets.QMainWindow):
         sb = self.statusBar()
         sb.setMinimumHeight(28)
         f = sb.font(); f.setPointSize(max(10, f.pointSize() + 1)); sb.setFont(f)
+        self._overview_ctl = OverviewController(self)   # обзор длинного v7 и дочитка приближённого участка
         sb.showMessage(tr("Готов. Файл → Открыть… (Ctrl+O)"))
 
         # Задача #40: восстановить геометрию окна и раскладку доков/тулбара из прошлого запуска.
@@ -278,6 +302,9 @@ class MainWindow(QtWidgets.QMainWindow):
 
     def closeEvent(self, event) -> None:
         """Задача #40: сохранить геометрию и раскладку доков/тулбара при закрытии окна."""
+        self._cancel_load()
+        for worker in self.findChildren(LoaderThread):
+            worker.wait()
         self._settings.setValue("geometry", self.saveGeometry())
         self._settings.setValue("windowState", self.saveState())
         super().closeEvent(event)
@@ -774,10 +801,14 @@ class MainWindow(QtWidgets.QMainWindow):
         if self._sg is None:
             self.statusBar().showMessage(tr("Сначала откройте файл, затем выбирайте фон."))
             return
+        sg = self._sg
         # Задача #148: диапазон между секущими плоскостями Времени предзаполняет поля срезов
         dlg = BackgroundDialog(self._sg.n_slices, self._sg.time_offsets_s, self,
                                plane_range=self._view3d.time_plane_range())
         if dlg.exec() != QtWidgets.QDialog.Accepted:
+            return
+        if self._sg is not sg:                    # диапазон срезов выбран для другого файла
+            self._warn_file_changed(tr("Выбор фона"))
             return
         try:
             bg = self._compute_background(dlg.result_spec())
@@ -791,6 +822,7 @@ class MainWindow(QtWidgets.QMainWindow):
         self._act_bg_subtract.setEnabled(True)
         self._redistribute()
         self.statusBar().showMessage(tr("Фон выбран. Доступны «Наложение» и «Вычет»."))
+
 
     def _compute_background(self, spec):
         """Задача #96: спецификация диалога -> поканальный фон (cps), выровненный по текущему файлу.
@@ -921,19 +953,32 @@ class MainWindow(QtWidgets.QMainWindow):
         else:
             self._peaks_panel.set_window_info(None, None)
 
+    def _warn_file_changed(self, title: str) -> None:
+        """Пока было открыто модальное окно, загрузился другой файл: действие к нему не применяем."""
+        QtWidgets.QMessageBox.warning(
+            self, title, tr("Пока было открыто окно, загрузился другой файл. Действие не выполнено, повторите его."))
+
     def _open_calibration_dialog(self) -> None:
         """Задача #215: диалог перекалибровки, пресеты + импорт найденных пиков."""
         if self._sg is None:
             QtWidgets.QMessageBox.information(self, tr("Калибровка по пикам"),
                                               tr("Сначала откройте файл спектрограммы."))
             return
+        sg = self._sg                             # файл, для которого открыто окно
         coeffs = list(self._sg.calibration.coeffs)
         n_ch = int(self._sg.counts.shape[1])
         found = self._view3d._found_peaks() or []
         dlg = CalibrationDialog(current_coeffs=coeffs, n_channels=n_ch,
                                 found_peaks=list(found), parent=self)
-        dlg.calibrationApplied.connect(self._apply_new_calibration)
+        dlg.calibrationApplied.connect(lambda coeffs: self._apply_calibration_for(sg, coeffs))
         dlg.exec()
+
+    def _apply_calibration_for(self, sg, new_coeffs) -> None:
+        """Применить шкалу из окна калибровки, только если на экране всё тот же файл."""
+        if self._sg is not sg:
+            self._warn_file_changed(tr("Калибровка по пикам"))
+            return
+        self._apply_new_calibration(new_coeffs)
 
     def _apply_new_calibration(self, new_coeffs) -> None:
         """Задача #215: заменить Calibration и пере-отрисовать всё окно."""
@@ -950,23 +995,40 @@ class MainWindow(QtWidgets.QMainWindow):
             QtWidgets.QMessageBox.information(self, tr("Сохранить как"),
                                               tr("Сначала откройте файл спектрограммы."))
             return
+        snapshot = (self._sg, self._sg_full)      # что на экране сейчас: за время диалога может загрузиться другой файл
         path, _ = QtWidgets.QFileDialog.getSaveFileName(
             self, tr("Сохранить как"), "", "AtomSpectra waterfall (*.aswf)")
         if not path:
             return
-        self._do_save_as_aswf(path)
+        self._do_save_as_aswf(path, snapshot)
 
-    def _do_save_as_aswf(self, path: str) -> None:
+    def _do_save_as_aswf(self, path: str, snapshot=None) -> None:
         """Задача #216: физическая запись .aswf + статус-бар."""
-        if not path.lower().endswith(".aswf"):
-            path += ".aswf"
-        from awf.io.aswf_single_writer import write_aswf
+        from awf.io.aswf7_io import save_aswf7
+        sg, sg_full = snapshot or (self._sg, self._sg_full)
         try:
-            write_aswf(path, self._sg)
+            if not path.lower().endswith(".aswf"):
+                # Диалог проверял другое имя. Уточняем замену для конечного пути.
+                path += ".aswf"
+                try:
+                    Path(path).lstat()
+                except FileNotFoundError:
+                    pass
+                else:
+                    buttons = QtWidgets.QMessageBox.StandardButton
+                    reply = QtWidgets.QMessageBox.question(
+                        self, tr("Сохранить как"),
+                        tr("Заменить существующий файл?") + "\n" + path,
+                        buttons.Yes | buttons.No, buttons.No)
+                    if reply != buttons.Yes:
+                        return
+            sg_full.calibration = sg.calibration
+            save_aswf7(path, sg_full)
         except Exception as e:
             QtWidgets.QMessageBox.critical(self, tr("Сохранить как"),
                                            tr("Ошибка сохранения: ") + str(e))
             return
+        self._overview_ctl.after_save(sg_full)   # обзор и участок — один источник: сверка по новому содержимому
         self.statusBar().showMessage(tr("Сохранено: ") + path, 5000)
 
     def _export_spectrum(self) -> None:
@@ -975,6 +1037,7 @@ class MainWindow(QtWidgets.QMainWindow):
             QtWidgets.QMessageBox.information(self, tr("Экспорт спектра"),
                                               tr("Сначала откройте файл спектрограммы."))
             return
+        snapshot = (self._sg, self._export_time_range())   # снимок до диалога
         flt = "BecqMoni XML (*.xml);;LSRM (*.spe);;InterSpec/ANSI N42 (*.n42)"
         path, sel = QtWidgets.QFileDialog.getSaveFileName(
             self, tr("Экспорт спектра"), "", flt)
@@ -983,7 +1046,8 @@ class MainWindow(QtWidgets.QMainWindow):
         fmt = self._detect_export_fmt(path, sel)
         if not path.lower().endswith("." + fmt):
             path += "." + fmt
-        self._do_export_spectrum(path, fmt)
+        self._do_export_spectrum(path, fmt, snapshot)
+
 
     @staticmethod
     def _detect_export_fmt(path: str, sel: str) -> str:
@@ -1016,12 +1080,11 @@ class MainWindow(QtWidgets.QMainWindow):
             return None
         return (lo, hi) if 0 <= lo < hi <= n else None
 
-    def _do_export_spectrum(self, path: str, fmt: str) -> None:
+    def _do_export_spectrum(self, path: str, fmt: str, snapshot=None) -> None:
         """Задача #217: агрегировать спектрограмму → 1D-спектр, вызвать writer.
         Задача #UI-253: экспортируется выделенный участок (по срезам), без сечений — вся запись."""
-        sg = self._sg
+        sg, rng = snapshot or (self._sg, self._export_time_range())
         assert sg is not None
-        rng = self._export_time_range()
         lo, hi = rng if rng is not None else (0, sg.n_slices)
         spec = np.asarray(sg.sum_spectrum(lo, hi)).astype(np.int64)
         lt = float(np.asarray(sg.live_time_s, dtype=np.float64)[lo:hi].sum())
@@ -1088,6 +1151,9 @@ class MainWindow(QtWidgets.QMainWindow):
         counts = np.asarray(sg.total_spectrum(), dtype=np.float64)
         energies = np.asarray(sg.energies(), dtype=np.float64)
         fwhm_model = auto_calibrate_fwhm_model(counts, energies)
+        if self._overview_ctl.compressed():   # сегменты по блокам строк отличались бы от полного разрешения
+            self._segments_panel.clear_segments()
+            return
         segs = segment_by_time(sg, pen_factor=float(pen_factor))
         sidents = identify_segments(sg, self._nuclides.library(), segs, fwhm_model=fwhm_model)
         self._segments_panel.set_segments(sidents)
@@ -1095,6 +1161,8 @@ class MainWindow(QtWidgets.QMainWindow):
 
     def _on_segments_action(self) -> None:
         """Задача #131: пункт меню «Сегментация по времени…» — показать док и пересчитать."""
+        if self._overview_ctl.refuse(tr("Сегментация по времени…")):
+            return
         self._segments_dock.show()
         self._segments_dock.raise_()
         self._segments_panel._on_recompute()   # эмит recomputeRequested(pen_factor)
@@ -1270,20 +1338,90 @@ class MainWindow(QtWidgets.QMainWindow):
         if path:
             self.open_file(path)
 
-    def open_file(self, path: str, max_slices: int | None = None) -> None:
+    def open_file(self, path: str, max_slices: int | None = None, *, grid_key=None) -> None:
         """Запустить фоновую загрузку файла. UI остаётся отзывчивым."""
+        self._cancel_load()
         self.statusBar().showMessage(f"{tr('Загрузка')}: {path} …")
-        self._loader = LoaderThread(path, max_slices=max_slices, parent=self)
-        self._loader.loaded.connect(self._on_loaded)
-        self._loader.failed.connect(self._on_failed)
-        self._loader.start()
+        worker = self._loader = LoaderThread(path, max_slices=max_slices, parent=self, grid_key=grid_key)
+        worker.preview.connect(self._show_preview)
+        worker.loaded.connect(self._load_done)
+        worker.failed.connect(self._load_error)
+        worker.progress.connect(self._load_progress)
+        worker.finished.connect(worker.deleteLater)
+        worker.start()
+
+    def _cancel_load(self):
+        if self._loader is not None:
+            self._loader.requestInterruption()
+            self._loader.preview_ready.set()
+            self._loader = None
+            self.statusBar().clearMessage()
+        self._hide_preview()
+
+    def _hide_preview(self):
+        if self._preview is not None:
+            self._preview.hide()
+            self._preview.deleteLater()
+            self._preview = None
+
+    @QtCore.Slot(object, object, bool)
+    def _show_preview(self, image, extent, whole):
+        if self.sender() is not self._loader or self._loader is None:
+            return
+        if self._preview is None:
+            from awf.ui.load_preview import LoadPreview
+            self._preview = LoadPreview(self, self._loader._path)
+            self._preview.rejected.connect(self._cancel_load)
+        self._preview.display(image, extent, whole)
+        QtCore.QTimer.singleShot(0, self._loader.preview_ready.set)
+
+    @QtCore.Slot(int, int)
+    def _load_progress(self, done, total):
+        if self._loader is not None and self.sender() is self._loader:
+            pct = 100 * done // max(1, total)
+            self.statusBar().showMessage(f"{tr('Загрузка')}: {self._loader._path} … {pct}%")
+            if self._preview is not None:
+                self._preview.progress.setRange(0, 100)
+                self._preview.progress.setValue(pct)
 
     @QtCore.Slot(object)
-    def _on_loaded(self, sg) -> None:
+    def _load_done(self, sg):
+        if self._loader is not None and self.sender() is self._loader:
+            choose = self._loader.grid_key is None
+            limit = self._loader._max_slices
+            self._loader = None
+            self._hide_preview()
+            options = getattr(sg, "grid_options", {})
+            if choose and len(options) > 1:
+                labels = [f"{i}. {n} {tr('каналов')} · {count} {tr('срезов')} · {coeff}"
+                          for i, ((n, coeff), count) in enumerate(options.items(), 1)]
+                label, ok = QtWidgets.QInputDialog.getItem(
+                    self, "ASWF 8", tr("Выберите сетку каналов и калибровку"), labels, 0, False)
+                if not ok:
+                    self.statusBar().clearMessage()
+                    return
+                key = list(options)[labels.index(label)]
+                if key != sg.grid_key:
+                    self.open_file(sg.source_path, max_slices=limit, grid_key=key)
+                    return
+            self._on_loaded(sg)
+
+    @QtCore.Slot(str)
+    def _load_error(self, message):
+        if self._loader is not None and self.sender() is self._loader:
+            self._loader = None
+            self._hide_preview()
+            self._on_failed(message)
+
+    @QtCore.Slot(object)
+    def _on_loaded(self, sg, quiet: bool = False) -> None:
+        # quiet=True — смена «обзор ↔ участок в полном разрешении» того же файла: без диалогов открытия
+        self._overview_ctl.on_loaded(sg)
         # Замечание IV-R5: последний канал АЦП — мусор (переполнение); отбрасываем его единым
         # местом, чтобы все виды (2D/3D/срезы/ROI/идентификация) были консистентны.
+        sg_full = sg                          # для «Сохранить как»: все каналы и поля источника
         sg = sg.trimmed_channels(1)
-        self._sg = sg
+        self._sg_full, self._sg = sg_full, sg   # только вместе: экран и сохранение — один файл
         # порядок важен: сперва панель срезов получает данные, затем карта — её set_spectrogram
         # испускает roiChanged, который сразу нарисует срез по умолчанию.
         self._reset_background()              # Задача #96: новый файл -> сбросить фон/вычет
@@ -1296,10 +1434,13 @@ class MainWindow(QtWidgets.QMainWindow):
             act_dose.blockSignals(True)
             act_dose.setChecked(is_rcspg)   # включаем по умолчанию для RadiaCode
             act_dose.blockSignals(False)
-        self._analytics.set_spectrogram(sg)   # «Аналитика» (Задача 26) — всегда на исходных данных
+        compressed = self._overview_ctl.compressed()   # сжатый по времени обзор длинного файла
+        self._analytics.set_spectrogram(None if compressed else sg)   # «Аналитика» (Задача 26): по срезам — только полное разрешение
         self._device_data.set_spectrogram(sg)   # «Прибор» (Задача #DATA-3) — доза/температура/GPS
+        self._view3d._rows_compressed = compressed   # транзиентные пики (#113) — только в полном разрешении
         # 3D/2D/срезы + секущие плоскости под новую геометрию (через активную спектрограмму)
         self._redistribute(reset=True)   # Задача #161: новый файл -> полный сброс окна срезов
+        self._overview_ctl.after_loaded()
         # Задача #104: после redistribute явно синхронизировать видимость дозы
         self._slices.set_dose_overlay(is_rcspg)
         # #178-fix1b: при загрузке нового файла авто-запустить сегментацию если tsmooth>0 и by_seg
@@ -1314,8 +1455,14 @@ class MainWindow(QtWidgets.QMainWindow):
         self.statusBar().showMessage(
             f"{src} — {tr('срезов')} {sg.n_slices} × {tr('каналов')} {sg.n_channels}; "
             f"t0={t0}; {tr('всего отсчётов')}={total}{integ}")
+        if quiet:
+            return
         # Задача #UI-236: полный отчёт целостности при каждом открытии (с кнопкой сохранения)
         IntegrityDialog.show_report(self, sg)
+        # Замечания загрузки — последним действием: пока окно открыто, может догрузиться другой файл
+        notes = getattr(sg_full, "load_notes", None)
+        if notes:
+            QtWidgets.QMessageBox.warning(self, tr("Открыть"), "\n".join(notes))
 
     @staticmethod
     def _integrity_suffix(rep: dict | None) -> str:
@@ -1325,8 +1472,12 @@ class MainWindow(QtWidgets.QMainWindow):
         st = rep.get("status")
         if st == "ok":
             return f"; {tr('CRC32 OK')} ({rep.get('checked', 0)})"
+        if st == "partial":
+            total = f"/{rep['total']}" if rep.get("total") is not None else ""
+            return f"; ⚠ {tr('Файл прочитан частично')} · {tr('проверено строк')}: {rep['checked']}{total}"
         if st == "corrupt":
-            return f"; ⚠ {tr('CRC32: повреждено строк')} {rep.get('bad', 0)}/{rep.get('checked', 0)}"
+            attempted = rep.get("attempted", rep.get("checked", 0))
+            return f"; ⚠ {tr('CRC32: повреждено строк')} {rep.get('bad', 0)}/{attempted}"
         if st == "skipped_compressed":
             return f"; {tr('CRC32 пропущен (сжатый)')}"
         return ""

@@ -12,12 +12,22 @@ any energy line — into a plot of its evolution over time.
 
 **Supported formats:** AtomSpectra (`.aswf`, native binary waterfall, versions **v1–v6** — including
 detector temperature, GPS, per-row CRC32, and in v6 the segment trailer, header checksum and
-continuous row numbering), RadiaCode (`.rcspg`, JSON — tested on RadiaCode-110),
+continuous row numbering; also **ASWF v7 and v8** from
+[BecqMoni](https://github.com/Am6er/BecqMoni/blob/master/aswf/SPEC.md), any channel count and 32-bit counts;
+“Save as” preserves v7 or v8 for these sources and writes v7 for other formats, v1–v6 files are still readable), RadiaCode (`.rcspg`, JSON — tested on RadiaCode-110),
 text spectrograms from the AtomSpectra mobile app (`.txt`, `FORMAT: 3`, per-slice GPS; detected by
 the signature inside the file), and ANSI N42.42-2011 (`.n42`/`.xml`). Energy calibration is read directly from the file (polynomial
 from the `.aswf` header / `coefficients` / `CoefficientValues`).
 
-![Python](https://img.shields.io/badge/Python-3.12%20%7C%203.14-blue) ![GUI](https://img.shields.io/badge/GUI-PySide6%20(Qt)-green) ![3D](https://img.shields.io/badge/3D-pyqtgraph%20%2B%20OpenGL-orange) ![Format](https://img.shields.io/badge/format-ANSI%20N42.42--2011-yellowgreen) ![License](https://img.shields.io/badge/license-MIT-lightgrey)
+**Fast opening for ASWF v7/v8.** A separate preview shows up to 256 rows before verification finishes.
+It samples the whole indexed file or expands as a sequential recording is read.
+Channels run horizontally and rows vertically. Short events may be missed.
+Wait for the main view and check the integrity report before analysis or export.
+For mixed ASWF v8 recordings, select a channel count and calibration. The view shows
+only matching rows. Verification and saving cover all grids.
+Cancelling keeps the previous file open.
+
+![Python](https://img.shields.io/badge/Python-3.12%20%7C%203.14-blue) ![GUI](https://img.shields.io/badge/GUI-PySide6%20(Qt)-green) ![3D](https://img.shields.io/badge/3D-pyqtgraph%20%2B%20OpenGL-orange) ![Format](https://img.shields.io/badge/format-ANSI%20N42.42--2011-yellowgreen) ![License](https://img.shields.io/badge/license-GPL--2.0-lightgrey)
 
 ## Description & Documentation
 
@@ -184,4 +194,6 @@ Python 3.12 / 3.14 · numpy · scipy · lxml · PySide6 (Qt) · pyqtgraph + PyOp
 
 ## License
 
-[MIT](LICENSE) © 2026 Verter73.
+[GNU GPL v2](LICENSE) © 2026 Verter73. Releases through 0.1.23 were published under MIT.
+
+Waterfall Viewer includes the unmodified [ASWF Python SDK 8.0.0](https://github.com/Am6er/BecqMoni/tree/4f661fdadd985b20e1939a838ff0312b8927ef8b/aswf/sdk/python/aswf) from [Am6er/BecqMoni](https://github.com/Am6er/BecqMoni) under [GNU GPL v2](https://github.com/Am6er/BecqMoni/blob/4f661fdadd985b20e1939a838ff0312b8927ef8b/LICENSE). All seven SDK files are in `awf/_vendor/aswf/`. The fast preview uses the row sampling approach from [WaterfallOverview.cs](https://github.com/Am6er/BecqMoni/blob/4f661fdadd985b20e1939a838ff0312b8927ef8b/BecquerelMonitor/Waterfall/WaterfallOverview.cs), implemented here in Python and Qt.

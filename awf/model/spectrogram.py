@@ -107,6 +107,7 @@ class Spectrogram:
         self.temperature_c = temperature_c    # ASWF v5 (#DATA-2): температура детектора °C (float64, NaN=нет)
         self.integrity_report = integrity_report  # ASWF v4 (#DATA-1): отчёт CRC32/целостности или None
         self.time_gaps = time_gaps            # #DATA-6: разрывы во времени (потерянные сегменты) или None
+        self.row_valid = None                 # bool на срез: False — строка файла нечитаема, данных нет (None — все годны)
 
     @property
     def n_slices(self) -> int:
@@ -194,7 +195,7 @@ class Spectrogram:
             return self
         if self.n_channels - d < 1:
             raise ValueError("trimmed_channels: после обрезки не остаётся каналов")
-        return Spectrogram(
+        out = Spectrogram(
             counts=self.counts[:, :-d].copy(),
             calibration=self.calibration,
             time_offsets_s=self.time_offsets_s,
@@ -209,6 +210,8 @@ class Spectrogram:
             integrity_report=self.integrity_report,
             time_gaps=self.time_gaps,          # #DATA-6: сохранить разрывы в обрезанной копии
         )
+        out.row_valid = self.row_valid
+        return out
 
     def roi_sum(self, t_lo: int, t_hi: int, ch_lo: int, ch_hi: int) -> int:
         lo, hi = sorted((t_lo, t_hi))

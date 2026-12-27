@@ -11,6 +11,8 @@ from typing import Optional
 
 import numpy as np
 
+from awf.analysis.sparse_ml import REFUSE_METHOD, is_sparse_matrix, sparse_features, sparse_pca
+from awf.model.sparse_spectrogram import is_long
 from awf.model.spectrogram import Spectrogram
 
 METHODS = ("pca", "tsne", "umap")
@@ -31,6 +33,8 @@ def feature_matrix(sg: Spectrogram, *, normalize: bool = False,
     ``log`` — log1p (сжатие динамического диапазона); ``normalize`` — L1-нормировка строки
     (форма спектра без зависимости от полной активности среза). log применяется до нормировки.
     """
+    if is_long(sg):   # длинная запись: та же матрица, но разреженная (scipy CSR)
+        return sparse_features(sg.counts, normalize=normalize, log=log)
     X = sg.counts.astype(np.float64, copy=True)
     if log:
         X = np.log1p(np.maximum(X, 0.0))
@@ -68,6 +72,9 @@ def is_available(method: str) -> bool:
 
 def pca(X: np.ndarray, n_components: int = 2) -> ProjectionResult:
     """PCA через SVD центрированной матрицы. Возвращает счета и долю дисперсии."""
+    if is_sparse_matrix(X):
+        scores, evr = sparse_pca(X, n_components)
+        return ProjectionResult(coords=scores, method="pca", explained_variance=evr)
     A = np.asarray(X, dtype=np.float64)
     if A.ndim != 2:
         raise ValueError("pca: ожидается 2D матрица признаков")
@@ -130,6 +137,8 @@ def project(X, method: str = "pca", n_components: int = 2,
     m = method.lower()
     if m == "pca":
         return pca(X, n_components)
+    if m in METHODS and is_sparse_matrix(X):
+        raise ValueError(REFUSE_METHOD)
     if m == "tsne":
         return _tsne(X, n_components, random_state, **kw)
     if m == "umap":

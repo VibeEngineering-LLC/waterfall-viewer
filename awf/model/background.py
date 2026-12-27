@@ -29,7 +29,8 @@ def background_from_range(sg, t_lo: int, t_hi: int) -> np.ndarray:
     hi = min(sg.n_slices, int(t_hi))
     if hi <= lo:
         raise ValueError("background_from_range: пустой диапазон времени")
-    gross = sg.counts[lo:hi, :].sum(axis=0, dtype=np.float64)
+    gross = (sg.sum_spectrum(lo, hi).astype(np.float64) if hasattr(sg.counts, "sum_rows")   # длинная запись
+             else sg.counts[lo:hi, :].sum(axis=0, dtype=np.float64))
     lt = float(np.asarray(sg.live_time_s, dtype=np.float64)[lo:hi].sum())
     if lt <= 0.0:
         raise ValueError("background_from_range: нулевое живое время окна")
@@ -87,7 +88,9 @@ def background_from_spectrogram(bg_sg, target_sg) -> np.ndarray:
     lt_bg = float(np.asarray(bg_sg.live_time_s, dtype=np.float64).sum())
     if lt_bg <= 0.0:
         raise ValueError("background_from_spectrogram: нулевое живое время фон-файла")
-    bg_cps = bg_sg.counts.sum(axis=0, dtype=np.float64) / lt_bg     # cps на канал фон-файла
+    total = (bg_sg.total_spectrum().astype(np.float64) if hasattr(bg_sg.counts, "sum_rows")
+             else bg_sg.counts.sum(axis=0, dtype=np.float64))
+    bg_cps = total / lt_bg                                          # cps на канал фон-файла
     dens_bg = bg_cps / _channel_widths(e_bg)                        # cps/кэВ
     xp, fp = e_bg, dens_bg
     if xp.size >= 2 and xp[0] > xp[-1]:                             # шкала по убыванию -> развернуть

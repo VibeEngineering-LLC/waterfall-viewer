@@ -741,7 +741,7 @@ class Waterfall3DView(gl.GLViewWidget):
         lt_ref = float(np.median(pos)) if pos.size else 1.0
         val = np.asarray(bg_cps, dtype=np.float64)
         val = val if self._unit == "cps" else val * lt_ref
-        return np.ones(target_shape, dtype=np.float64) * val[None, :]
+        return np.broadcast_to(val[None, :], target_shape)   # одна строка на все срезы, без копии в память
 
     def _add_bg_sheet(self, z_bg) -> None:
         """Задача #144: цветной полупрозрачный рельеф простыни (палитра как у образца, alpha=0.55).
@@ -1241,9 +1241,9 @@ class Waterfall3DView(gl.GLViewWidget):
         # файле). Сырые counts 2D (как total_spectrum), те же калиброванные ширины #120,
         # порог окна = self._peak_sigma + _TRANSIENT_SIGMA_MARGIN (привязка к _peak_sigma
         # держит монотонность чувствительности: больше σ -> не больше пиков).
-        raw_2d = np.asarray(sg.counts, dtype=np.float64)   # #158: тоже аналитический источник
-        transient = find_transient_peaks(
-            raw_2d, energies, widths, integral,
+        # обзор, сжатый по времени: транзиенты зависят от ширины среза — только в полном разрешении
+        transient = [] if getattr(self, "_rows_compressed", False) else find_transient_peaks(
+            sg.counts, energies, widths, integral,   # #158: тоже аналитический источник
             transient_sigma_threshold=self._peak_sigma + _TRANSIENT_SIGMA_MARGIN,
         )
         peaks = integral + transient

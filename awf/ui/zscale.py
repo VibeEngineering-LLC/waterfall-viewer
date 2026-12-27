@@ -17,6 +17,9 @@ def is_sparse_counts(counts, min_share: float = 0.25) -> bool:
     матрице: там одиночный отсчёт перестаёт быть «≤ 1»). 2D-карте достаточно 0,25 (правка мягкая —
     порог опускается); 3D меняет способ свёртки и подавители игл, поэтому берёт 0,5: спектр с плотным
     ядром и разреженным хвостом (27,6% одиночных) остаётся на прежнем пути, побитно как до правки."""
+    share = getattr(counts, "ones_share", None)   # длинная запись считает долю по своим ячейкам
+    if share is not None:
+        return share >= float(min_share)
     a = np.asarray(counts)
     pos = a[a > 0]
     return bool(pos.size) and float(np.mean(pos <= 1.0)) >= float(min_share)

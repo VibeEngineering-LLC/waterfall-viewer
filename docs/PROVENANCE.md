@@ -4,6 +4,7 @@ This file records how the knowledge about the formats and data used by Waterfall
 
 | Format or data / Формат или данные | Code / Код | How obtained / Как получено |
 |---|---|---|
+| ASWF v7/v8 | `awf/_vendor/aswf/`, `awf/io/aswf7_io.py` | [ASWF Python SDK 8.0.0](https://github.com/Am6er/BecqMoni/tree/4f661fdadd985b20e1939a838ff0312b8927ef8b/aswf/sdk/python/aswf), [GNU GPL v2](https://github.com/Am6er/BecqMoni/blob/4f661fdadd985b20e1939a838ff0312b8927ef8b/LICENSE). Fast preview uses the sampling approach from [WaterfallOverview.cs](https://github.com/Am6er/BecqMoni/blob/4f661fdadd985b20e1939a838ff0312b8927ef8b/BecquerelMonitor/Waterfall/WaterfallOverview.cs) / Предпросмотр использует принцип выборки строк из BecqMoni. |
 | ASWF (AtomSpectra waterfall) | `awf/io/aswf_loader.py`, `aswf_writer.py`, `aswf_single_writer.py` | Format of the open gateway project [atomspectra-waterfall-esp32](https://github.com/VibeEngineering-LLC/atomspectra-waterfall-esp32), checked on exported files / формат открытого проекта шлюза, проверен на файлах записи |
 | ANSI N42.42 | `awf/io/n42_loader.py`, `n42_writer.py` | Standard ANSI N42.42-2012 / стандарт |
 | `.rcspg` (RadiaCode spectrogram export) | `awf/io/rcspg_loader.py` | Observation of export files of the mobile app (iOS: JSON; Android: text) / наблюдение за файлами экспорта |

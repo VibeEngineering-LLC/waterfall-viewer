@@ -679,7 +679,9 @@ def find_transient_peaks(
     Returns:
         list[FoundPeak]: только транзиентные (новые) пики, отсортированы по энергии.
     """
-    arr = np.asarray(counts_2d, dtype=np.float64)
+    # длинная запись (SparseCounts): спектр окна суммируется из ячеек, плотной матрицы нет
+    lazy = hasattr(counts_2d, "sum_rows")
+    arr = counts_2d if lazy else np.asarray(counts_2d, dtype=np.float64)
     if arr.ndim != 2:
         return []
     n_slices, n_channels = arr.shape
@@ -690,7 +692,7 @@ def find_transient_peaks(
         return []
     if energies.size != n_channels or fw.size != n_channels:
         return []
-    if not np.all(np.isfinite(arr)):
+    if not lazy and not np.all(np.isfinite(arr)):
         arr = np.nan_to_num(arr, nan=0.0, posinf=0.0, neginf=0.0)
     if not np.all(np.isfinite(energies)):
         return []
@@ -706,7 +708,7 @@ def find_transient_peaks(
     # integral_peaks и дедупа делаем в одном энергетическом пространстве.
     collected = []   # list[FoundPeak]
     for s, e in windows:
-        wspec = arr[s:e].sum(axis=0)            # сырые counts окна (как total_spectrum)
+        wspec = arr.sum_rows(s, e).astype(np.float64) if lazy else arr[s:e].sum(axis=0)   # сырые counts окна (как total_spectrum)
         wp = find_peaks(wspec, fw, sigma_threshold=transient_sigma_threshold,
                         energies=energies)
         for pk in wp:

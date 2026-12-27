@@ -14,13 +14,23 @@
 
 **Поддерживаемые форматы:** AtomSpectra (`.aswf`, нативный бинарный waterfall прибора, версии
 **v1–v6** — включая температуру детектора, GPS, per-row CRC32, а в v6 — трейлер сегмента,
-контрольную сумму шапки и сквозную нумерацию строк), RadiaCode (`.rcspg`, JSON —
+контрольную сумму шапки и сквозную нумерацию строк; также **ASWF v7 и v8** из
+[BecqMoni](https://github.com/Am6er/BecqMoni/blob/master/aswf/SPEC.md), любое число каналов и 32-битные отсчёты;
+«Сохранить как» сохраняет версию v7 или v8 исходника, для других форматов пишет v7, файлы v1–v6 по-прежнему читаются), RadiaCode (`.rcspg`, JSON —
 проверено на RadiaCode-110), текстовая спектрограмма мобильного приложения AtomSpectra (`.txt`,
 `FORMAT: 3`, с GPS у каждого среза; распознаётся по сигнатуре внутри файла) и ANSI N42.42-2011
 (`.n42`/`.xml`). Калибровка энергии берётся из
 самого файла (полином из заголовка `.aswf` / `coefficients` / `CoefficientValues`).
 
-![Python](https://img.shields.io/badge/Python-3.12%20%7C%203.14-blue) ![GUI](https://img.shields.io/badge/GUI-PySide6%20(Qt)-green) ![3D](https://img.shields.io/badge/3D-pyqtgraph%20%2B%20OpenGL-orange) ![Format](https://img.shields.io/badge/format-ANSI%20N42.42--2011-yellowgreen) ![License](https://img.shields.io/badge/license-MIT-lightgrey)
+**Быстрое открытие ASWF v7/v8.** До завершения проверки появляется отдельная карта до 256 строк.
+Для индексированного файла выборка охватывает всю запись. Для последовательной записи
+карта расширяется по мере чтения. По горизонтали отложены каналы, по вертикали — строки.
+Короткие события могут не попасть в выборку. Для анализа и сохранения дождитесь основного
+представления и проверьте отчёт о целостности. Если в ASWF v8 несколько сеток, выберите
+число каналов и калибровку. На карте будут только строки выбранной сетки. Проверка
+и сохранение охватывают все сетки. Отмена оставляет предыдущий файл открытым.
+
+![Python](https://img.shields.io/badge/Python-3.12%20%7C%203.14-blue) ![GUI](https://img.shields.io/badge/GUI-PySide6%20(Qt)-green) ![3D](https://img.shields.io/badge/3D-pyqtgraph%20%2B%20OpenGL-orange) ![Format](https://img.shields.io/badge/format-ANSI%20N42.42--2011-yellowgreen) ![License](https://img.shields.io/badge/license-GPL--2.0-lightgrey)
 
 ## Описание и документация
 
@@ -183,4 +193,6 @@ Python 3.12 / 3.14 · numpy · scipy · lxml · PySide6 (Qt) · pyqtgraph + PyOp
 
 ## Лицензия
 
-[MIT](LICENSE) © 2026 Verter73.
+[GNU GPL v2](LICENSE) © 2026 Verter73. Версии до 0.1.23 включительно выпущены под MIT.
+
+Из [Am6er/BecqMoni](https://github.com/Am6er/BecqMoni) заимствован [ASWF Python SDK 8.0.0](https://github.com/Am6er/BecqMoni/tree/4f661fdadd985b20e1939a838ff0312b8927ef8b/aswf/sdk/python/aswf) под лицензией [GNU GPL v2](https://github.com/Am6er/BecqMoni/blob/4f661fdadd985b20e1939a838ff0312b8927ef8b/LICENSE). Все семь файлов SDK в `awf/_vendor/aswf/` включены без изменений. Для быстрого предпросмотра использован принцип выборки строк из [WaterfallOverview.cs](https://github.com/Am6er/BecqMoni/blob/4f661fdadd985b20e1939a838ff0312b8927ef8b/BecquerelMonitor/Waterfall/WaterfallOverview.cs). В Waterfall Viewer этот алгоритм реализован на Python и Qt.

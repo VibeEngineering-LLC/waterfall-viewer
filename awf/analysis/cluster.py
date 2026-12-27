@@ -12,6 +12,8 @@ from typing import Optional
 
 import numpy as np
 
+from awf.analysis.sparse_ml import REFUSE_METHOD, is_sparse_matrix, sparse_kmeans
+
 METHODS = ("kmeans", "dbscan", "hdbscan")
 
 
@@ -68,6 +70,11 @@ def _init_pp(X: np.ndarray, k: int, rng: np.random.RandomState) -> np.ndarray:
 def kmeans(X, n_clusters: int, *, random_state: int = 0,
            n_init: int = 4, max_iter: int = 100) -> ClusterResult:
     """KMeans (Lloyd) на numpy с k-means++ инициализацией, фикс. random_state."""
+    if is_sparse_matrix(X):
+        labels, centers, inertia = sparse_kmeans(X, n_clusters, random_state=random_state,
+                                                 n_init=n_init, max_iter=max_iter)
+        return ClusterResult(labels=labels, n_clusters=int(len(np.unique(labels))),
+                             method="kmeans", inertia=inertia, centers=centers)
     A = np.asarray(X, dtype=np.float64)
     if A.ndim != 2:
         raise ValueError("kmeans: ожидается 2D матрица признаков")
@@ -126,6 +133,8 @@ def cluster(X, method: str = "kmeans", n_clusters: int = 2,
     if m == "kmeans":
         return kmeans(X, n_clusters, random_state=random_state, **kw)
     if m in ("dbscan", "hdbscan"):
+        if is_sparse_matrix(X):
+            raise ValueError(REFUSE_METHOD)
         return _sklearn_cluster(X, m, **kw)
     raise ValueError(f"cluster: неизвестный метод {method!r}; ожидается один из {METHODS}")
 

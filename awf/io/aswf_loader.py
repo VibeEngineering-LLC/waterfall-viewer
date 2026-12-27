@@ -1,6 +1,7 @@
 ﻿from __future__ import annotations
 from datetime import datetime, timezone
 from pathlib import Path
+import hashlib
 import struct
 import json
 import warnings
@@ -251,6 +252,9 @@ def _v6_inspect(prefix, hlen, hdr, payload, row_stride, n_rows_file, n_rows, rea
 def load_aswf(path, *, max_slices: int | None = None) -> Spectrogram:
     path = Path(path)
     with open(path, "rb") as f:
+        # отпечаток до чтения: «Сохранить как» поверх источника сверит его с диском
+        opened = hashlib.file_digest(f, "sha256").hexdigest()
+        f.seek(0)
         head = f.read(8)
         if len(head) < 8:
             raise ValueError(f"ASWF: файл обрезан (< 8 байт): {path}")
@@ -547,7 +551,7 @@ def load_aswf(path, *, max_slices: int | None = None) -> Spectrogram:
     if _v6 is not None and _v6["t0"]:
         t0_iso = _epoch_s_to_iso(_v6["t0"])   # v6: база — первая строка со снятым битом 6
 
-    return Spectrogram(
+    sg = Spectrogram(
         counts=counts,
         calibration=calibration,
         time_offsets_s=time_offsets_s,
@@ -562,3 +566,5 @@ def load_aswf(path, *, max_slices: int | None = None) -> Spectrogram:
         integrity_report=integrity_report,
         time_gaps=time_gaps,
     )
+    sg.legacy_fingerprint = opened  # type: ignore[attr-defined]
+    return sg

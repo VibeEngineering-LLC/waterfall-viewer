@@ -22,11 +22,17 @@ def build_integrity_text(sg) -> str:
     # Путь к файлу
     lines.append(f"{tr('Файл')}: {sg.source_path or '—'}")
     
-    # Количество срезов и каналов
+    # Количество срезов и каналов (на экране); у v7 отчёт знает и число строк и каналов в самом файле
     lines.append(f"{tr('Срезов')}: {sg.n_slices} × {tr('каналов')}: {sg.n_channels}")
-    
+    rep0 = getattr(sg, "integrity_report", None) or {}
+    if rep0.get("total") is not None and rep0["total"] != sg.n_slices:
+        lines.append(f"{tr('Строк в файле')}: {rep0['total']}")
+    if "grid_rows" in rep0:
+        lines.append(f"{tr('Строк на выбранной сетке')}: {rep0['grid_rows']}")
+    if rep0.get("channels_in_file") is not None and rep0["channels_in_file"] != sg.n_channels:
+        lines.append(f"{tr('Каналов в файле')}: {rep0['channels_in_file']} ({tr('последний канал АЦП не показывается')})")
     # Общее количество отсчётов
-    total_counts = int(np.asarray(sg.counts).sum(dtype=np.int64))
+    total_counts = int(np.asarray(sg.total_spectrum()).sum(dtype=np.int64))
     lines.append(f"{tr('Всего отсчётов')}: {total_counts}")
     
     # Время начала записи
@@ -48,11 +54,16 @@ def build_integrity_text(sg) -> str:
         lines.append(tr("Контроль целостности: недоступен (формат без CRC32)"))
     else:
         status = rep["status"]
+        of_total = f" {tr('из')} {rep['total']}" if rep.get("total") is not None else ""
         if status == "ok":
-            lines.append(f"{tr('CRC32: OK')} — {tr('проверено строк')}: {rep['checked']}")
+            lines.append(f"{tr('CRC32: OK')} — {tr('проверено строк')}: {rep['checked']}{of_total}")
+        elif status == "partial":
+            lines.append(f"⚠ {tr('Файл прочитан частично')} — {tr('проверено строк')}: {rep['checked']}{of_total}")
         elif status == "corrupt":
-            lines.append(f"⚠ {tr('CRC32: ПОВРЕЖДЕНО СТРОК')}: {rep['bad']} / {rep['checked']}")
-            bad_rows = ', '.join(str(i) for i in rep.get('bad_rows', []))
+            attempted = rep.get("attempted", rep["checked"])
+            lines.append(f"⚠ {tr('CRC32: ПОВРЕЖДЕНО СТРОК')}: {rep['bad']} / {attempted}{of_total}")
+            numbers = rep.get("bad_row_numbers", rep.get("bad_rows", []))
+            bad_rows = ', '.join(str(i) for i in numbers)
             lines.append(f"{tr('Номера строк')}: {bad_rows}")
         elif status == "skipped_compressed":
             lines.append(tr("CRC32: пропущен (сжатый файл)"))

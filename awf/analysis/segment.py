@@ -57,6 +57,8 @@ def _macro_bins(counts: np.ndarray, n_bands: int) -> np.ndarray:
     ns, nch = counts.shape
     K = max(1, min(int(n_bands), nch))
     edges = np.linspace(0, nch, K + 1).astype(np.int64)
+    if hasattr(counts, "macro_bins"):   # длинная запись: из ячеек кусками, без плотной матрицы
+        return counts.macro_bins(edges)
     result = np.empty((ns, K), dtype=np.float64)
     for k in range(K):
         result[:, k] = counts[:, edges[k]:edges[k+1]].sum(axis=1)
@@ -137,7 +139,7 @@ def segment_by_time(sg: Spectrogram, *,
         t_start = float(to[a])
         t_end = float(to[b-1])
         lt = float(expo[a:b].sum())
-        tc = int(np.asarray(sg.counts[a:b]).sum(dtype=np.int64))
+        tc = int(sg.sum_spectrum(a, b).sum())
         return TimeSegment(a, b, t_start, t_end, lt, tc)
 
     if ns < 2 * min_slices:

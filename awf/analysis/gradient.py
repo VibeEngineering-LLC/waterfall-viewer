@@ -42,7 +42,7 @@ class GradientResult:
 
 def total_counts_series(sg: Spectrogram) -> np.ndarray:
     """Полный счёт каждого временного среза (сумма по всем каналам), float64."""
-    return sg.counts.sum(axis=1, dtype=np.int64).astype(np.float64)
+    return np.asarray(sg.band_time_series(0, sg.n_channels)).astype(np.float64)
 
 
 def time_gradient(counts_series, t, *, smooth_radius: int = 0) -> GradientResult:

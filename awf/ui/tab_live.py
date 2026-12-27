@@ -10,7 +10,7 @@ import serial.tools.list_ports
 from awf.usb.assembler import HistogramAssembler, SweepResult, CHANNELS
 from awf.usb.collector import DeltaCollector, SpectrumSnapshot, WaterfallRow
 from awf.usb.device import SerialSpectraDevice
-from awf.io.aswf_writer import AswfSegmentedWriter
+from awf.io.aswf7_io import Aswf7LiveWriter
 from awf.model.spectrogram import Calibration, Spectrogram
 from awf.ui.i18n import tr
 from awf.ui import i18n
@@ -39,7 +39,7 @@ class LiveUsbTab(QtWidgets.QWidget):
         self._device: SerialSpectraDevice | None = None
         self._assembler = HistogramAssembler()
         self._collector = DeltaCollector()
-        self._writer: AswfSegmentedWriter | None = None
+        self._writer: Aswf7LiveWriter | None = None
         self._out_dir: Path | None = None
 
         # живые данные: список WaterfallRow + соответствующие смещения времени
@@ -222,7 +222,7 @@ class LiveUsbTab(QtWidgets.QWidget):
             self._stop_record()
 
     def _start_record(self) -> None:
-        """Создаёт AswfSegmentedWriter и начинает запись."""
+        """Создаёт Aswf7LiveWriter (один файл ASWF v7) и начинает запись."""
         if self._out_dir is None:
             QtWidgets.QMessageBox.warning(self, tr("Нет папки"), tr("Выберите папку для записи."))
             return
@@ -238,14 +238,11 @@ class LiveUsbTab(QtWidgets.QWidget):
                 baseline = cum.astype(np.uint32)
             else:
                 baseline = np.zeros(CHANNELS, dtype=np.uint32)
-            self._writer = AswfSegmentedWriter(
+            self._writer = Aswf7LiveWriter(
                 self._out_dir,
                 started_at=started,
-                interval_sec=1.0,
-                baseline=baseline,
-                calibration=None,
-                serial="usb-direct",
-                note="live-usb",
+                channels=CHANNELS,
+                baseline=[int(x) for x in baseline],
             )
         except Exception as exc:
             QtWidgets.QMessageBox.critical(self, tr("Ошибка записи"), str(exc))
@@ -254,13 +251,13 @@ class LiveUsbTab(QtWidgets.QWidget):
         self._rec_status_lbl.setText(tr("Запись…"))
 
     def _stop_record(self) -> None:
-        """Закрывает AswfSegmentedWriter."""
-        if self._writer is not None:
+        """Закрывает Aswf7LiveWriter."""
+        writer, self._writer = self._writer, None   # сначала снять: таймер не пишет в сломанный писатель
+        if writer is not None:
             try:
-                self._writer.close()
-            except Exception:
-                pass
-            self._writer = None
+                writer.close()
+            except Exception as exc:
+                QtWidgets.QMessageBox.warning(self, tr("Ошибка записи"), str(exc))
         self._rec_btn.setText(tr("Начать запись"))
         self._rec_status_lbl.setText(tr("Запись остановлена"))
 
@@ -295,8 +292,7 @@ class LiveUsbTab(QtWidgets.QWidget):
             # запись на диск
             if self._writer is not None:
                 try:
-                    self._writer.write_row(row)
-                    self._writer.tick(time.time())
+                    self._writer.write_row(row.counts, row.dur_sec, time.time())
                 except Exception as exc:
                     self._stop_record()
                     QtWidgets.QMessageBox.critical(self, tr("Ошибка записи"), str(exc))

@@ -181,12 +181,13 @@ class DeviceDataPanel(QtWidgets.QWidget):
     def _export_csv(self) -> None:
         if self._sg is None:
             return
+        sg = self._sg   # за время диалога может загрузиться другой файл: пишем тот, что был на экране
         path, _ = QtWidgets.QFileDialog.getSaveFileName(
             self, tr("Экспорт CSV…"), "device_data.csv", "CSV (*.csv)"
         )
         if not path:
             return
-        text = build_device_csv(self._sg)
+        text = build_device_csv(sg)
         with open(path, "w", encoding="utf-8", newline="") as f:
             f.write(text)
         self._status.setText(f"{tr('Сохранено')}: {path}")
