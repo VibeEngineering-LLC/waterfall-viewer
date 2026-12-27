@@ -1112,9 +1112,13 @@ class MainWindow(QtWidgets.QMainWindow):
         cal = list(sg.calibration.coeffs) if sg.calibration is not None else None
         off = np.asarray(sg.time_offsets_s, dtype=np.float64)
         t_a = float(off[lo])   # интервал участка (с от начала записи) — в свойства файла, по реальным границам срезов
-        # Между строками выбранной сетки могут идти записи другого прибора.
-        durations = sg.real_time_s if sg.real_time_s is not None else sg.live_time_s
-        t_b = float(off[hi - 1]) + float(durations[hi - 1])
+        # В обычной записи конец участка задаёт следующая граница среза.
+        # После отбора сетки за последним срезом могут идти чужие измерения.
+        if hi < sg.n_slices and "grid_rows" not in (sg.integrity_report or {}):
+            t_b = float(off[hi])
+        else:
+            durations = sg.real_time_s if sg.real_time_s is not None else sg.live_time_s
+            t_b = float(off[hi - 1]) + float(durations[hi - 1])
         mea, name = self._export_interval_props(sg, lo, hi, t_a, t_b)
         end = mea + timedelta(seconds=t_b - t_a) if mea is not None else None
         try:
