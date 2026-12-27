@@ -261,7 +261,7 @@ def test_zoom_keeps_newest_request(monkeypatch):
         if lo == 0:
             started.set()
             resume.wait(3)
-        return (lo, hi)
+        return SimpleNamespace(bounds=(lo, hi), calibration=None)
 
     monkeypatch.setattr(zoom, "load_aswf7_range", read)
     monkeypatch.setattr(ctl, "_current_range", lambda: target[0])
@@ -270,15 +270,47 @@ def test_zoom_keeps_newest_request(monkeypatch):
         ctl._check_zoom()
         assert started.wait(3)
         target[0] = (4, 6)
+        win._sg.calibration = Calibration([1., 3.])
         ctl._check_zoom()
         resume.set()
         deadline = QtCore.QDeadlineTimer(4000)
         while not shown and not deadline.hasExpired():
             app.processEvents(QtCore.QEventLoop.AllEvents, 10)
-        assert shown == [(4, 6)]
+        assert [sg.bounds for sg in shown] == [(4, 6)]
+        assert shown[0].calibration is ctl.overview.calibration is win._sg.calibration
     finally:
         resume.set()
         win.close()
+
+
+@pytest.mark.parametrize("major", [7, 8])
+@pytest.mark.parametrize("width", [8, 16])
+def test_grid_selection_main_and_background(tmp_path, major, width):
+    from types import SimpleNamespace
+    from awf._vendor.aswf import Grid
+    from awf.model.background import subtract_background
+
+    path = tmp_path / "background.aswf"
+    with AswfWriter(path, 16, major=major, calibration=[0., 2.],
+                    grids={1: Grid(width, (0., 3.))}) as writer:
+        writer.write([20] * 16, duration_us=1000000)
+        writer.write([9] * width, duration_us=1000000, grid=1)
+    main = mw.load_spectrogram(str(path))
+    first, second = main.grid_options
+    assert main.n_slices == 1 and main.counts[0, 0] == 20
+    other = mw.load_spectrogram(str(path), grid_key=second)
+    assert other.counts.shape == (1, width) and other.counts[0, 0] == 9
+    assert list(other.calibration.coeffs) == [0., 3.]
+    win = SimpleNamespace(_sg=main.trimmed_channels(1), _bg_raw=None)
+    for key, expected in [(first, 0.), (second, 14.)]:
+        win._choose_grid = lambda options: key
+        cps = mw.MainWindow._compute_background(win, ("file", str(path)))
+        result = subtract_background(win._sg, cps, win._bg_raw)
+        assert result.counts[0, 0] == pytest.approx(expected)
+    old = win._bg_raw = object()
+    win._choose_grid = lambda options: None
+    assert mw.MainWindow._compute_background(win, ("file", str(path))) is None
+    assert win._bg_raw is old
 
 
 def test_grid_selection_preserves_other_scales(tmp_path, monkeypatch):

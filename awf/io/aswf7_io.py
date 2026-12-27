@@ -231,7 +231,7 @@ def _guarded_rows(reader, state: dict):
     except AswfError as e:
         state["error"] = (state["physical"], str(e))
 
-def load_aswf7(path: str | Path, *, max_slices: int | None = None, overview: bool = True, progress=None, preview=None, cancelled=None, grid_key=None) -> Spectrogram:
+def load_aswf7(path: str | Path, *, max_slices: int | None = None, overview: bool = True, progress=None, preview=None, cancelled=None, grid_key=None, separate_grids=False) -> Spectrogram:
     """Прочитать ASWF v7/v8 в объект Spectrogram; длинный файл — сжатым по времени обзором."""
     path = Path(path)
     notes: list[str] = []
@@ -299,7 +299,9 @@ def load_aswf7(path: str | Path, *, max_slices: int | None = None, overview: boo
                 if (tag & 0x7FFF) == _TAG_REALTIME and len(data) == 8:
                     real_val = struct.unpack("<Q", data)[0] / 1e6
                     break
-            if reader.major == 8:
+            # В интерфейсе обе версии позволяют выбрать сетку. Для прямых
+            # вызовов старого API v7 сохраняем прежнюю обработку шкал.
+            if reader.major == 8 or separate_grids or grid_key is not None:
                 key = (len(row.counts), tuple(row.calibration))
                 grids[key] = grids.get(key, 0) + 1
                 if selected is None:

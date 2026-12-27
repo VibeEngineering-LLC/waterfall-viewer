@@ -23,7 +23,7 @@ from the `.aswf` header / `coefficients` / `CoefficientValues`).
 It samples the whole indexed file or expands as a sequential recording is read.
 Channels run horizontally and rows vertically. Short events may be missed.
 Wait for the main view and check the integrity report before analysis or export.
-For mixed ASWF v8 recordings, select a channel count and calibration. The view shows
+For ASWF v7 or v8 measurements and backgrounds with multiple grids, select a channel count and calibration. The view shows
 only matching rows. Verification and saving cover all grids.
 Cancelling keeps the previous file open.
 

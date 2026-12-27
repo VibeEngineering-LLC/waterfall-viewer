@@ -177,6 +177,7 @@ class OverviewController(QtCore.QObject):
         if self._current_range() != (self._thread._lo, self._thread._hi):
             self._win.statusBar().clearMessage()
             return
+        sg.calibration = self.overview.calibration = self._win._sg.calibration
         self._pending = sg
         self._win._on_loaded(sg, quiet=True)
 

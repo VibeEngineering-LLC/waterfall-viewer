@@ -53,7 +53,7 @@ def load_spectrogram(path: str, *, max_slices: int | None = None, progress=None,
     if suffix == ".aswf":
         if is_aswf7(path):   # ASW7/ASW8: длинный файл читается сжатым по времени обзором
             return load_aswf7(path, max_slices=max_slices, progress=progress,
-                              preview=preview, cancelled=cancelled, grid_key=grid_key)
+                              preview=preview, cancelled=cancelled, grid_key=grid_key, separate_grids=True)
         return load_aswf(path, max_slices=max_slices)   # прежний ASWF v3–v6
     if suffix == ".rcspg":
         return load_rcspg(path, max_slices=max_slices)
@@ -820,6 +820,8 @@ class MainWindow(QtWidgets.QMainWindow):
         except Exception as exc:
             QtWidgets.QMessageBox.warning(self, tr("Выбор фона"), f"{type(exc).__name__}: {exc}")
             return
+        if bg is None:
+            return
         self._bg_cps = bg
         self._slices.set_background(bg, self._bg_raw)   # Задача #139: сырой блок для «лохматого» оверлея
         self._view3d.set_background_sheet(bg, self._bg_raw)   # #98/#140: простыня из сырого окна
@@ -843,7 +845,15 @@ class MainWindow(QtWidgets.QMainWindow):
                 self._sg.n_slices, phase=lo)
             return background_from_range(self._sg, spec[1], spec[2])
         if spec and spec[0] == "file":
-            bg_sg = load_spectrogram(spec[1]).trimmed_channels(1)
+            target = self._sg
+            bg_sg = load_spectrogram(spec[1])
+            if len(getattr(bg_sg, "grid_options", {})) > 1:
+                key = self._choose_grid(bg_sg.grid_options)
+                if key is None or self._sg is not target:
+                    return None
+                if key != bg_sg.grid_key:
+                    bg_sg = load_spectrogram(spec[1], grid_key=key)
+            bg_sg = bg_sg.trimmed_channels(1)
             # Задача #141: энергосетка файла-фона совпадает с целью (тот же прибор/файл) ->
             # сырой блок годен поканально, фон строится «лохматым как образец» и в срезах (#139),
             # и на простыне 3D (#140). Иная сетка -> сырой матч не строим (гладкий bg_cps).
@@ -1392,6 +1402,13 @@ class MainWindow(QtWidgets.QMainWindow):
                 self._preview.progress.setRange(0, 100)
                 self._preview.progress.setValue(pct)
 
+    def _choose_grid(self, options):
+        labels = [f"{i}. {n} {tr('каналов')} · {count} {tr('срезов')} · {coeff}"
+                  for i, ((n, coeff), count) in enumerate(options.items(), 1)]
+        label, ok = QtWidgets.QInputDialog.getItem(
+            self, "ASWF", tr("Выберите сетку каналов и калибровку"), labels, 0, False)
+        return list(options)[labels.index(label)] if ok else None
+
     @QtCore.Slot(object)
     def _load_done(self, sg):
         if self._loader is not None and self.sender() is self._loader:
@@ -1401,14 +1418,12 @@ class MainWindow(QtWidgets.QMainWindow):
             self._hide_preview()
             options = getattr(sg, "grid_options", {})
             if choose and len(options) > 1:
-                labels = [f"{i}. {n} {tr('каналов')} · {count} {tr('срезов')} · {coeff}"
-                          for i, ((n, coeff), count) in enumerate(options.items(), 1)]
-                label, ok = QtWidgets.QInputDialog.getItem(
-                    self, "ASWF 8", tr("Выберите сетку каналов и калибровку"), labels, 0, False)
-                if not ok:
+                key = self._choose_grid(options)
+                if self._loader is not None:
+                    return
+                if key is None:
                     self.statusBar().clearMessage()
                     return
-                key = list(options)[labels.index(label)]
                 if key != sg.grid_key:
                     self.open_file(sg.source_path, max_slices=limit, grid_key=key)
                     return
