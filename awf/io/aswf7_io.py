@@ -662,6 +662,7 @@ def load_aswf7_range(overview, lo: int, hi: int, *, cancelled=None) -> Spectrogr
     sg.row_block = 1  # type: ignore[attr-defined]
     sg.row_count = n  # type: ignore[attr-defined]
     sg.grid_key = getattr(overview, "grid_key", None)
+    sg.grid_options = getattr(overview, "grid_options", {})
     sg.row_range = (a, b)  # type: ignore[attr-defined]
     sg.row_index = None  # type: ignore[attr-defined]
     sg.row_max = idx["row_max"]  # type: ignore[attr-defined]
@@ -733,11 +734,18 @@ def save_aswf7(path: str | Path, spectrogram: Spectrogram) -> Path:
         else:
             if same and getattr(spectrogram, "source_incomplete", False):
                 raise ValueError("Источник не завершён или повреждён: запись новой шкалы поверх него отбросила бы хвост. Сохраните под другим именем.")
-            _atomic(path, lambda tmp: _rescale(src, tmp, old, new, getattr(spectrogram, "grid_key", None)))
+            selected = getattr(spectrogram, "grid_key", None)
+            if selected and (selected[0], tuple(new)) in getattr(spectrogram, "grid_options", {}):
+                raise ValueError(_GRID_COLLISION)
+            _atomic(path, lambda tmp: _rescale(src, tmp, old, new, selected))
     if same:
         # на диске теперь новое содержимое: следующее сохранение сравнивать с ним
         if getattr(spectrogram, "grid_key", None) and old != new:
-            spectrogram.grid_key = (spectrogram.grid_key[0], tuple(new))
+            previous = spectrogram.grid_key
+            spectrogram.grid_key = (previous[0], tuple(new))
+            options = getattr(spectrogram, "grid_options", {})
+            if previous in options:
+                options[spectrogram.grid_key] = options.pop(previous)
         spectrogram.source_calibration = new
         spectrogram.source_fingerprint = _fingerprint(path)
     return path
@@ -759,6 +767,9 @@ def _check_legacy_overwrite(src: Path, spectrogram: Spectrogram) -> None:
 def _replaced(calibration, old: list[float]) -> bool:
     """Истина, если шкалу надо заменить на new (пустая или совпадает с old)."""
     return len(calibration) < 2 or list(calibration) == old
+
+
+_GRID_COLLISION = "Эта калибровка уже используется другой сеткой с тем же числом каналов. Файл не изменён."
 
 
 def _rescale(src: Path, dst: Path, old: list[float], new: list[float], grid_key=None) -> None:
@@ -799,6 +810,9 @@ def _rescale(src: Path, dst: Path, old: list[float], new: list[float], grid_key=
                 if pair in seen:
                     continue
                 seen.add(pair)
+                # В ограниченной загрузке часть сеток могла не попасть в grid_options.
+                if grid_key and (len(row.counts), tuple(row.calibration)) == (grid_key[0], tuple(new)):
+                    raise ValueError(_GRID_COLLISION)
                 if row.grid == 255 and matches(len(row.counts), row.calibration):
                     # шкала записана в самой строке (тег 9): писатель соберёт поле заново
                     row.fields = {t: d for t, d in row.fields.items() if (t & 0x7FFF) != _TAG_CALIB}

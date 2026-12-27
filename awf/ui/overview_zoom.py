@@ -119,8 +119,8 @@ class OverviewController(QtCore.QObject):
 
     # --- авто-дочитывание ---
 
-    def _check_zoom(self) -> None:
-        if self.overview is None or not self.compressed() or self._thread is not None:
+    def _current_range(self):
+        if self.overview is None or not self.compressed():
             return
         hm = self._win._heatmap
         if hm._sg is None:
@@ -135,7 +135,12 @@ class OverviewController(QtCore.QObject):
         ch = int(self.overview.row_index["channels"])
         if (hi - lo) * k * ch > OVERVIEW_CELLS:
             return
-        self._start(lo, hi)
+        return lo, hi
+
+    def _check_zoom(self) -> None:
+        target = self._current_range()
+        if target is not None and self._thread is None:
+            self._start(*target)
 
     def _start(self, lo, hi) -> None:
         """Запускает фоновое чтение диапазона."""
@@ -160,11 +165,17 @@ class OverviewController(QtCore.QObject):
     @QtCore.Slot()
     def _on_thread_finished(self) -> None:
         if self.sender() is self._thread:
-            self._thread = None
+            worker, self._thread = self._thread, None
+            if self.overview is not None and (worker._overview is not self.overview or
+                                              self._current_range() != (worker._lo, worker._hi)):
+                self._timer.start()
 
     @QtCore.Slot(object)
     def _on_range_loaded(self, sg) -> None:
         if self._thread is None or self.sender() is not self._thread or self._thread._overview is not self.overview:
+            return
+        if self._current_range() != (self._thread._lo, self._thread._hi):
+            self._win.statusBar().clearMessage()
             return
         self._pending = sg
         self._win._on_loaded(sg, quiet=True)

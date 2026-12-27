@@ -245,6 +245,42 @@ def test_changed_or_missing_v8_source(tmp_path):
     assert not dest.exists()
 
 
+def test_zoom_keeps_newest_request(monkeypatch):
+    from types import SimpleNamespace
+    from awf.ui import overview_zoom as zoom
+
+    app = QtWidgets.QApplication.instance() or QtWidgets.QApplication([])
+    monkeypatch.setattr(mw, "SETTINGS_APP", "WaterfallRangeTest")
+    win = mw.MainWindow()
+    ctl = win._overview_ctl
+    ctl.overview = win._sg = SimpleNamespace(calibration=None)
+    target, shown = [(0, 1)], []
+    started, resume = Event(), Event()
+
+    def read(overview, lo, hi, **kwargs):
+        if lo == 0:
+            started.set()
+            resume.wait(3)
+        return (lo, hi)
+
+    monkeypatch.setattr(zoom, "load_aswf7_range", read)
+    monkeypatch.setattr(ctl, "_current_range", lambda: target[0])
+    monkeypatch.setattr(win, "_on_loaded", lambda sg, quiet: shown.append(sg))
+    try:
+        ctl._check_zoom()
+        assert started.wait(3)
+        target[0] = (4, 6)
+        ctl._check_zoom()
+        resume.set()
+        deadline = QtCore.QDeadlineTimer(4000)
+        while not shown and not deadline.hasExpired():
+            app.processEvents(QtCore.QEventLoop.AllEvents, 10)
+        assert shown == [(4, 6)]
+    finally:
+        resume.set()
+        win.close()
+
+
 def test_grid_selection_preserves_other_scales(tmp_path, monkeypatch):
     from awf._vendor.aswf import Grid
 
@@ -256,13 +292,23 @@ def test_grid_selection_preserves_other_scales(tmp_path, monkeypatch):
     sg = io.load_aswf7(src)
     assert len(sg.grid_options) == 3 and sg.integrity_report["checked"] == 5
     assert sg.time_offsets_s.tolist() == [0., 3.]
+    original = src.read_bytes()
+    sg.calibration = Calibration([0., 3.])
+    with pytest.raises(ValueError, match="другой сеткой"):
+        io.save_aswf7(src, sg)
+    assert src.read_bytes() == original
+    for scale in (4., 5.):
+        sg.calibration = Calibration([0., scale])
+        io.save_aswf7(src, sg)
+        with AswfReader(src) as r:
+            assert [row.calibration[1] for row in r] == [scale, 2., 3., scale, 2.]
     sg = io.load_aswf7(src, grid_key=(8, (0., 2.)))
     assert sg.counts[:, 0].tolist() == [2, 5]
     sg.calibration = Calibration([0., 4.])
     dest = tmp_path / "new.aswf"
     io.save_aswf7(dest, sg)
     with AswfReader(dest) as r:
-        assert [row.calibration[1] for row in r] == [2., 4., 3., 2., 4.]
+        assert [row.calibration[1] for row in r] == [5., 4., 3., 5., 4.]
     monkeypatch.setattr(io, "OVERVIEW_CELLS", 16)
     overview = io.load_aswf7(src, grid_key=sg.grid_key)
     assert io.load_aswf7_range(overview, 0, 1).counts[:, 0].tolist() == [2, 5]
