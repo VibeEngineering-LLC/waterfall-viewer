@@ -313,6 +313,53 @@ def test_grid_selection_main_and_background(tmp_path, major, width):
     assert win._bg_raw is old
 
 
+@pytest.mark.parametrize("broken", ["crc", "tail"])
+def test_bad_background_is_not_applied(tmp_path, broken):
+    from types import SimpleNamespace
+    src = recording(tmp_path / "bg.aswf", append=broken == "tail", n=4)
+    data = bytearray(src.read_bytes())
+    if broken == "crc":
+        with AswfReader(src) as reader:
+            data[reader._offset(1) + 44] ^= 1
+    else:
+        data = data[:-1]
+    src.write_bytes(data)
+    old = object()
+    win = SimpleNamespace(_sg=object(), _bg_raw=old, _bg_cps=old)
+    with pytest.warns(UserWarning), pytest.raises(ValueError, match="Файл фона"):
+        mw.MainWindow._compute_background(win, ("file", str(src)))
+    assert win._bg_raw is win._bg_cps is old
+
+
+@pytest.mark.parametrize("suffix, title", [
+    ("xml", "BecqMoni XML"), ("spe", "LSRM"), ("n42", "InterSpec/ANSI N42")
+])
+def test_export_filters(suffix, title):
+    detect = mw.MainWindow._detect_export_fmt
+    assert detect("out", f"{title} (*.{suffix})") == suffix
+    assert detect("out." + suffix, "LSRM (*.spe)") == suffix
+
+
+@pytest.mark.parametrize("gap", [False, True])
+def test_export_ends_at_selected_slice(tmp_path, gap):
+    from types import SimpleNamespace
+    from awf._vendor.aswf import Grid
+
+    path = tmp_path / "export.aswf"
+    with AswfWriter(path, 16, major=8, grids={1: Grid(8, (0., 2.))}) as w:
+        w.write([2] * 16, duration_us=1000000, end_ticks=1010000000)
+        if gap:
+            w.write([3] * 8, duration_us=2000000, grid=1)
+        w.write([4] * 16, duration_us=3000000)
+    sg = mw.load_spectrogram(str(path))
+    result = {}
+    win = SimpleNamespace(statusBar=lambda: SimpleNamespace(showMessage=lambda *args: None),
+                          _write_spectrum=lambda *args, **kw: result.update(kw))
+    win._export_interval_props = lambda *a: mw.MainWindow._export_interval_props(win, *a)
+    mw.MainWindow._do_export_spectrum(win, "out.xml", "xml", (sg, (0, 1)))
+    assert (result["end_time"] - result["mea_time"]).total_seconds() == 1
+
+
 def test_grid_selection_preserves_other_scales(tmp_path, monkeypatch):
     from awf._vendor.aswf import Grid
 

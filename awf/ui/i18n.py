@@ -233,6 +233,7 @@ TRANSLATIONS: dict[str, dict[str, str]] = {
         "Загрузка": "Loading",
         "Предпросмотр": "Preview",
         "Выберите сетку каналов и калибровку": "Select channel grid and calibration",
+        "Файл фона повреждён или прочитан не полностью. Прежний фон сохранён.": "The background file is damaged or incomplete. The previous background has been kept.",
         "Строк на выбранной сетке": "Rows on the selected grid",
         "Файл прочитан частично": "File only partially read",
         "Весь файл · выборка {n} из {total} строк": "Whole file · {n} of {total} rows sampled",

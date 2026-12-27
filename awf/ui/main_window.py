@@ -853,6 +853,11 @@ class MainWindow(QtWidgets.QMainWindow):
                     return None
                 if key != bg_sg.grid_key:
                     bg_sg = load_spectrogram(spec[1], grid_key=key)
+            report = getattr(bg_sg, "integrity_report", None) or {}
+            if (report.get("status") in ("corrupt", "partial")
+                    or report.get("hdr_crc_ok") is False
+                    or getattr(bg_sg, "source_incomplete", False)):
+                raise ValueError(tr("Файл фона повреждён или прочитан не полностью. Прежний фон сохранён."))
             bg_sg = bg_sg.trimmed_channels(1)
             # Задача #141: энергосетка файла-фона совпадает с целью (тот же прибор/файл) ->
             # сырой блок годен поканально, фон строится «лохматым как образец» и в срезах (#139),
@@ -1076,7 +1081,7 @@ class MainWindow(QtWidgets.QMainWindow):
             return "n42"
         if "xml" in sel.lower() or "becqmoni" in sel.lower():
             return "xml"
-        if "spe" in sel.lower() or "lsrm" in sel.lower():
+        if "*.spe" in sel.lower() or "lsrm" in sel.lower():
             return "spe"
         return "n42"
 
@@ -1107,8 +1112,9 @@ class MainWindow(QtWidgets.QMainWindow):
         cal = list(sg.calibration.coeffs) if sg.calibration is not None else None
         off = np.asarray(sg.time_offsets_s, dtype=np.float64)
         t_a = float(off[lo])   # интервал участка (с от начала записи) — в свойства файла, по реальным границам срезов
-        t_b = float(off[hi]) if hi < sg.n_slices else float(off[-1]) + (
-            float(np.asarray(sg.real_time_s, dtype=np.float64)[-1]) if sg.real_time_s is not None else 0.0)
+        # Между строками выбранной сетки могут идти записи другого прибора.
+        durations = sg.real_time_s if sg.real_time_s is not None else sg.live_time_s
+        t_b = float(off[hi - 1]) + float(durations[hi - 1])
         mea, name = self._export_interval_props(sg, lo, hi, t_a, t_b)
         end = mea + timedelta(seconds=t_b - t_a) if mea is not None else None
         try:
